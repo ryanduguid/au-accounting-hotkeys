@@ -25,7 +25,7 @@ function ConvertTo-Triggers([string]$Source) {
         if ($line -notmatch '^:' -and $line -match '^[^;]*\bHotstring\s*\(') { throw 'Trigger check cannot judge a Hotstring() call: extend the check before using one.' }
         if ($line -match '^\(') { throw 'Trigger check cannot judge a continuation section: extend the check before using one.' }
         if ($line -match '^/\*') { throw 'Trigger check cannot judge a block comment: extend the check before using one.' }
-        $match =[regex]::Match($line, '^:([^:]*):((?:[^`:]|`.|:(?!:))+?)::')
+        $match = [regex]::Match($line, '^:([^:]*):((?:[^`:]|`.|:(?!:))+?)::')
         if (-not $match.Success) { continue }
         $order++
         $options = $match.Groups[1].Value
