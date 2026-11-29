@@ -4,6 +4,11 @@ All notable changes to this repository are recorded here. The format follows [Ke
 
 ## [Unreleased]
 
+### Added
+
+- `examples/Accounting-hotstrings.ahk`: 6 example hotstrings, each beginning `zz`, that load in the picker when copied into `snippets.local`.
+- A README section of questions and answers on installing, trigger changes, accidental firing, privacy and removal.
+
 ### Changed
 
 - CI tests against AutoHotkey 2.0.33, the release winget now offers.
@@ -13,6 +18,7 @@ All notable changes to this repository are recorded here. The format follows [Ke
 
 ### Fixed
 
+- `tests/check-triggers.ps1` scanned 0 files, because `snippets` and `examples` held no `.ahk` file, so it passed whatever hotstrings a script contained. It now fails when it finds no `.ahk` file or no hotstring, tests those failures and the collision rules against temporary files, checks its file and hotstring counts against a separate walk of the folders, and prints the counts in CI.
 - The picker checks a snippet file for a link on the handle it reads, so a file replaced by a symbolic link after the folder is listed is refused instead of read from the link's target.
 
 ## [1.2.0] - 2026-11-25

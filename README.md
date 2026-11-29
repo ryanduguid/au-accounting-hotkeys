@@ -165,7 +165,7 @@ Configuration examples: [Excel and Word](examples/excel-word.ini), or [picker on
 
 ## Customise snippets
 
-Bundled drafts live in `snippets`. To keep your own wording local, create a `snippets.local` directory beside the script and put UTF-8 `.txt` files in it. Start with [Custom-snippet.txt](examples/Custom-snippet.txt). Filenames become labels and must start with an ASCII letter or digit. Remaining characters may be ASCII letters, digits, spaces, underscores or hyphens, with at most 80 characters in total. Labels are compared case-insensitively; use a unique label across both folders.
+Bundled drafts live in `snippets`. To keep your own wording local, create a `snippets.local` directory beside the script and put UTF-8 `.txt` files in it. Start with [Custom-snippet.txt](examples/Custom-snippet.txt), or copy [Accounting-hotstrings.ahk](examples/Accounting-hotstrings.ahk) for 6 hotstring examples. Filenames become labels and must start with an ASCII letter or digit. Remaining characters may be ASCII letters, digits, spaces, underscores or hyphens, with at most 80 characters in total. Labels are compared case-insensitively; use a unique label across both folders.
 
 To add a snippet without leaving the picker, choose **Add snippet**, type a trigger and the text, and choose **Save**. The picker appends it to `snippets.local\Added.ahk` as an AutoHotkey hotstring that types the text literally, escaping backticks, colons, semicolons, tabs, line breaks and spaces at either end, then reloads and selects it. The trigger becomes the label, so it follows the hotstring rules below; a trigger already used by another snippet, ignoring case, is refused, as is text containing `{{` or `}}`. If the picker would then fail to load the new snippet or one it already loads, for example because a limit below would be passed, the save is undone and the reason shown. For date tokens or fields, add a `.txt` file instead.
 
@@ -194,6 +194,22 @@ Related tools: [Accounting Excel Toolkit](https://github.com/ryanduguid/accounti
 GitHub Actions runs the first command with checksum-verified AutoHotkey 2.0.33 runtimes for x64 and x86. The interactive checks must be run locally. The Excel shortcuts are tested against stand-ins for Excel's object model, not Excel itself. These checks do not establish compatibility with individual accounting applications, Excel cell interpretation, alternate keyboard layouts, remote desktops or firm clipboard policies.
 
 CodeQL, actionlint and zizmor check the GitHub Actions workflows. For each tagged release, the release workflow runs the library and workflow security checks before packaging the source with signed build provenance. See [security checks and release verification](docs/security.md) for their coverage, release requirements and download verification commands. For a firm's IT review, [what the script reads, types and stores](docs/it-review.md) lists each behaviour with a way to check it in the source.
+
+## Questions and answers
+
+**What is it?** A set of AutoHotkey v2 scripts for Windows that types Australian workpaper dates and period labels, and lists a searchable library of commands, draft snippets and text transformations in a picker window. It is plain-text source, with no installer or compiled program.
+
+**How do I install it on Windows?** Follow [Start](#start): install AutoHotkey v2, download and check the release zip, extract it, then double-click `accounting-hotkeys.ahk`. Pressing **Insert** in a blank document types the selected financial-year end.
+
+**Which AutoHotkey version do I need?** AutoHotkey v2.0 or later; every script declares `#Requires AutoHotkey v2.0`, and v1 refuses to run them. CI tests the pinned release named under [Check changes](#check-changes), in 64-bit and 32-bit builds.
+
+**How do I add or change a trigger?** To change a shortcut, choose **Open settings** from the tray menu, edit a line under `[Hotkeys]` and choose **Reload Script**; a key given to 2 commands is refused. To add a text trigger, use **Add snippet** in the picker, or put an `.ahk` file of hotstrings in `snippets.local` (see [Customise snippets](#customise-snippets) and [examples/Accounting-hotstrings.ahk](examples/Accounting-hotstrings.ahk)).
+
+**How do triggers avoid firing by accident?** The 4 default shortcuts are 3 Ctrl + Alt combinations and the Insert key; the picker and every Excel shortcut stay off until you give them a key, and the Excel ones act only in `EXCEL.EXE`. A hotstring without the `*` option fires only after an ending character such as a space, and [`tests/check-triggers.ps1`](tests/check-triggers.ps1) fails when a repeated abbreviation or an immediate one that is a prefix of another would hide a hotstring.
+
+**Does anything leave my computer?** No. The source makes no network connection and has no telemetry. It writes only `config.ini` on the first run and, if you use **Add snippet**, `snippets.local\Added.ahk`, both beside the script. **Copy result** replaces the clipboard, which Windows clipboard history or sync may keep under your own settings. [For a firm's IT reviewer](docs/it-review.md) lists each check.
+
+**How do I remove it?** Choose **Exit** from the AutoHotkey tray icon, then delete the extracted folder, which holds `config.ini` and `snippets.local`. The script adds no startup entry, service or registry key. To remove AutoHotkey too, uninstall it from Windows Settings, then Installed apps.
 
 ## Contribute
 
