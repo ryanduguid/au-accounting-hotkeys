@@ -201,7 +201,7 @@ CodeQL, actionlint and zizmor check the GitHub Actions workflows. For each tagge
 
 **How do I install it on Windows?** Follow [Start](#start): install AutoHotkey v2, download and check the release zip, extract it, then double-click `accounting-hotkeys.ahk`. Pressing **Insert** in a blank document types the selected financial-year end.
 
-**Which AutoHotkey version do I need?** AutoHotkey v2.0 or later; every script begins with `#Requires AutoHotkey v2.0`, and v1 refuses to run them. CI tests against 2.0.32, in 64-bit and 32-bit builds.
+**Which AutoHotkey version do I need?** AutoHotkey v2.0 or later; every script declares `#Requires AutoHotkey v2.0`, and v1 refuses to run them. CI tests against 2.0.32, in 64-bit and 32-bit builds.
 
 **How do I add or change a trigger?** To change a shortcut, choose **Open settings** from the tray menu, edit a line under `[Hotkeys]` and choose **Reload Script**; a key given to 2 commands is refused. To add a text trigger, use **Add snippet** in the picker, or put an `.ahk` file of hotstrings in `snippets.local` (see [Customise snippets](#customise-snippets) and [examples/Accounting-hotstrings.ahk](examples/Accounting-hotstrings.ahk)).
 

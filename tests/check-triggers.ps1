@@ -17,8 +17,15 @@ $ErrorActionPreference = 'Stop'
 
 function ConvertTo-Triggers([string]$Source) {
     $order = 0
-    foreach ($line in ($Source -split "\r?\n")) {
-        $match = [regex]::Match($line, '^:([^:]*):((?:[^`:]|`.|:(?!:))+?)::')
+    foreach ($rawLine in ($Source -split "\r?\n")) {
+        # The picker trims each line before reading it (snippets.ahk), and AutoHotkey accepts an indented hotstring.
+        $line = $rawLine.TrimStart(" `t")
+        # A form this check cannot judge fails loudly, so a later use extends the check instead of passing unread.
+        if ($line -match '(?i)^#HotIf') { throw 'Trigger check cannot judge #HotIf: extend the check before using it.' }
+        if ($line -notmatch '^:' -and $line -match '^[^;]*\bHotstring\s*\(') { throw 'Trigger check cannot judge a Hotstring() call: extend the check before using one.' }
+        if ($line -match '^\(') { throw 'Trigger check cannot judge a continuation section: extend the check before using one.' }
+        if ($line -match '^/\*') { throw 'Trigger check cannot judge a block comment: extend the check before using one.' }
+        $match =[regex]::Match($line, '^:([^:]*):((?:[^`:]|`.|:(?!:))+?)::')
         if (-not $match.Success) { continue }
         $order++
         $options = $match.Groups[1].Value
@@ -89,27 +96,35 @@ function Test-TriggerFolders([string]$Root) {
     [pscustomobject]@{ Files = $files.Count; Triggers = $triggerCount }
 }
 
-function Assert-TriggerCheckFails([string]$Description, [hashtable]$Files) {
+function Assert-TriggerCheckFails([string]$Description, [hashtable]$Files, [string]$Message) {
     $temp = Join-Path ([IO.Path]::GetTempPath()) ('au-triggers-' + [guid]::NewGuid())
     New-Item -ItemType Directory -Path (Join-Path $temp 'snippets') | Out-Null
     try {
         foreach ($name in $Files.Keys) { Set-Content -LiteralPath (Join-Path $temp ('snippets/' + $name)) -Value $Files[$name] -Encoding utf8 }
-        $failed = $false
-        try { $null = Test-TriggerFolders $temp } catch { $failed = $true }
-        if (-not $failed) { throw ('Trigger check passed but should fail: ' + $Description) }
+        $failure = $null
+        try { $null = Test-TriggerFolders $temp } catch { $failure = $_.Exception.Message }
+        if ($null -eq $failure) { throw ('Trigger check passed but should fail: ' + $Description) }
+        if ($failure -notmatch $Message) { throw ('Trigger check failed for the wrong reason (' + $Description + '): ' + $failure) }
     } finally { Remove-Item -LiteralPath $temp -Recurse -Force }
 }
-Assert-TriggerCheckFails 'no .ahk files' @{ 'note.txt' = 'text' }
-Assert-TriggerCheckFails 'an .ahk file with no hotstrings' @{ 'none.ahk' = '; nothing here' }
-Assert-TriggerCheckFails 'a duplicate in a scanned file' @{ 'dup.ahk' = ":T:a::x`n:T:A::y" }
-Assert-TriggerCheckFails 'a prefix collision in a scanned file' @{ 'prefix.ahk' = ":*:ab::x`n:*:abc::y" }
+Assert-TriggerCheckFails 'no .ahk files' @{ 'note.txt' = 'text' } 'no \.ahk files'
+Assert-TriggerCheckFails 'an .ahk file with no hotstrings' @{ 'none.ahk' = '; nothing here' } 'no hotstrings'
+Assert-TriggerCheckFails 'a duplicate in a scanned file' @{ 'dup.ahk' = ":T:a::x`n:T:A::y" } 'duplicate abbreviation'
+Assert-TriggerCheckFails 'an indented duplicate' @{ 'indent.ahk' = ":T:zza::x`n  :T:zza::y" } 'duplicate abbreviation'
+Assert-TriggerCheckFails 'a prefix collision in a scanned file' @{ 'prefix.ahk' = ":*:ab::x`n:*:abc::y" } 'immediate abbreviation'
+Assert-TriggerCheckFails 'a #HotIf line' @{ 'hotif.ahk' = ":T:a::x`n#HotIf WinActive('a')`n:T:a::y" } '#HotIf'
+Assert-TriggerCheckFails 'a Hotstring() call' @{ 'call.ahk' = ":T:a::x`nHotstring(':T:b', 'y')" } 'Hotstring\(\) call'
+Assert-TriggerCheckFails 'a continuation section' @{ 'section.ahk' = ":T:a::x`n(`n:T:a::y`n)" } 'continuation section'
+Assert-TriggerCheckFails 'a block comment' @{ 'block.ahk' = ":T:a::x`n/*`n:T:a::y`n*/" } 'block comment'
 
 $root = Split-Path -Parent $PSScriptRoot
 $result = Test-TriggerFolders $root
-# The expected counts come from walking the folders, not from the code under test.
+# The expected counts come from walking the folders and counting lines by a different test (trimmed
+# text starts with ':' and holds '::'), not the parser's regex. tests/expanded.ahk separately counts
+# the same file with the picker's own reader.
 $walked = @('snippets', 'examples' | ForEach-Object { Join-Path $root $_ } | Where-Object { Test-Path -LiteralPath $_ } |
     ForEach-Object { [IO.Directory]::EnumerateFiles($_, '*.ahk') })
-$walkedLines = @($walked | ForEach-Object { [IO.File]::ReadAllLines($_) } | Where-Object { $_ -match '^:[^:]*:.+::' })
+$walkedLines = @($walked | ForEach-Object { [IO.File]::ReadAllLines($_) } | Where-Object { $_.TrimStart(" `t").StartsWith(':') -and $_.Contains('::') })
 if ($walked.Count -eq 0 -or $result.Files -ne $walked.Count) { throw ('Trigger check scanned ' + $result.Files + ' files; the folders hold ' + $walked.Count + '.') }
 if ($walkedLines.Count -eq 0 -or $result.Triggers -ne $walkedLines.Count) { throw ('Trigger check read ' + $result.Triggers + ' hotstrings; the files hold ' + $walkedLines.Count + '.') }
 Write-Output ('Hotstring triggers checked: ' + $result.Triggers + ' in ' + $result.Files + ' files; controls verified')
