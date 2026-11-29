@@ -48,6 +48,9 @@ TestExpanded() {
             AssertEqual(IniRead(A_ScriptDir "\..\config.example.ini", section, name, "(missing)"), value, "Distributed default " section " " name)
     AssertEqual(ReadSettings(A_ScriptDir "\..\examples\excel-word.ini").Applications.Length, 2, "Excel and Word example loads")
     AssertEqual(ReadSettings(A_ScriptDir "\..\examples\picker-only.ini").Year, 2024, "Picker-only example loads")
+    exampleHotstrings := SnippetsFromHotstrings(FileRead(A_ScriptDir "\..\examples\Accounting-hotstrings.ahk", "UTF-8"))
+    AssertEqual(exampleHotstrings.Errors.Length, 0, "Hotstring example loads without problems")
+    AssertEqual(exampleHotstrings.Items.Length, 6, "Hotstring example holds 6 snippets")
     legacyPath := A_Temp "\au-hotkeys-legacy-" ProcessExist() ".ini"
     FileCopy(A_ScriptDir "\..\config.example.ini", legacyPath)
     try {

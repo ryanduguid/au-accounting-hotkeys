@@ -1,8 +1,6 @@
 # Copyright 2026 Ryan Duguid
 # SPDX-License-Identifier: Apache-2.0
 
-param([switch]$Quiet)
-
 $ErrorActionPreference = 'Stop'
 
 # Fails on 2 hotstring collisions in the .ahk files this repository ships under
@@ -73,13 +71,45 @@ foreach ($source in $good) {
     if (@(Find-TriggerCollisions $source).Count -ne 0) { throw ('Trigger negative control failed: ' + $source) }
 }
 
-$root = Split-Path -Parent $PSScriptRoot
-$files = @(foreach ($folder in 'snippets', 'examples') {
-    $path = Join-Path $root $folder
-    if (Test-Path -LiteralPath $path) { Get-ChildItem -LiteralPath $path -Filter '*.ahk' -File }
-})
-foreach ($file in $files) {
-    $collisions = @(Find-TriggerCollisions (Get-Content -LiteralPath $file.FullName -Raw))
-    if ($collisions.Count -gt 0) { throw ($file.Name + ': ' + ($collisions -join '; ')) }
+# A check that finds nothing proves nothing, so no files or no triggers is a failure.
+function Test-TriggerFolders([string]$Root) {
+    $files = @(foreach ($folder in 'snippets', 'examples') {
+        $path = Join-Path $Root $folder
+        if (Test-Path -LiteralPath $path) { Get-ChildItem -LiteralPath $path -Filter '*.ahk' -File }
+    })
+    if ($files.Count -eq 0) { throw 'Trigger check found no .ahk files under snippets or examples.' }
+    $triggerCount = 0
+    foreach ($file in $files) {
+        $source = Get-Content -LiteralPath $file.FullName -Raw -Encoding utf8
+        $collisions = @(Find-TriggerCollisions $source)
+        if ($collisions.Count -gt 0) { throw ($file.Name + ': ' + ($collisions -join '; ')) }
+        $triggerCount += @(ConvertTo-Triggers $source).Count
+    }
+    if ($triggerCount -eq 0) { throw 'Trigger check found no hotstrings in the .ahk files it scanned.' }
+    [pscustomobject]@{ Files = $files.Count; Triggers = $triggerCount }
 }
-if (-not $Quiet) { Write-Output ('Hotstring triggers checked in ' + $files.Count + ' files; positive controls verified') }
+
+function Assert-TriggerCheckFails([string]$Description, [hashtable]$Files) {
+    $temp = Join-Path ([IO.Path]::GetTempPath()) ('au-triggers-' + [guid]::NewGuid())
+    New-Item -ItemType Directory -Path (Join-Path $temp 'snippets') | Out-Null
+    try {
+        foreach ($name in $Files.Keys) { Set-Content -LiteralPath (Join-Path $temp ('snippets/' + $name)) -Value $Files[$name] -Encoding utf8 }
+        $failed = $false
+        try { $null = Test-TriggerFolders $temp } catch { $failed = $true }
+        if (-not $failed) { throw ('Trigger check passed but should fail: ' + $Description) }
+    } finally { Remove-Item -LiteralPath $temp -Recurse -Force }
+}
+Assert-TriggerCheckFails 'no .ahk files' @{ 'note.txt' = 'text' }
+Assert-TriggerCheckFails 'an .ahk file with no hotstrings' @{ 'none.ahk' = '; nothing here' }
+Assert-TriggerCheckFails 'a duplicate in a scanned file' @{ 'dup.ahk' = ":T:a::x`n:T:A::y" }
+Assert-TriggerCheckFails 'a prefix collision in a scanned file' @{ 'prefix.ahk' = ":*:ab::x`n:*:abc::y" }
+
+$root = Split-Path -Parent $PSScriptRoot
+$result = Test-TriggerFolders $root
+# The expected counts come from walking the folders, not from the code under test.
+$walked = @('snippets', 'examples' | ForEach-Object { Join-Path $root $_ } | Where-Object { Test-Path -LiteralPath $_ } |
+    ForEach-Object { [IO.Directory]::EnumerateFiles($_, '*.ahk') })
+$walkedLines = @($walked | ForEach-Object { [IO.File]::ReadAllLines($_) } | Where-Object { $_ -match '^:[^:]*:.+::' })
+if ($walked.Count -eq 0 -or $result.Files -ne $walked.Count) { throw ('Trigger check scanned ' + $result.Files + ' files; the folders hold ' + $walked.Count + '.') }
+if ($walkedLines.Count -eq 0 -or $result.Triggers -ne $walkedLines.Count) { throw ('Trigger check read ' + $result.Triggers + ' hotstrings; the files hold ' + $walkedLines.Count + '.') }
+Write-Output ('Hotstring triggers checked: ' + $result.Triggers + ' in ' + $result.Files + ' files; controls verified')
