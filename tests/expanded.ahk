@@ -85,14 +85,30 @@ TestStartupSettings() {
             . '    ExitApp(0)`n} catch Error {`n    ExitApp(1)`n}`n'
         FileAppend(source, script, "UTF-8")
         child := '"' A_AhkPath '" /ErrorStdOut "' script '" '
-        AssertEqual(RunWait(child '"FY 2027-28 | Q1 ends 30/09/2027"', , "Hide"), 0, "Startup with example settings")
+        AssertEqual(RunStartupFixture(child '"FY 2027-28 | Q1 ends 30/09/2027"'), 0, "Startup with example settings")
         AssertEqual(FileRead(config, "UTF-8"), FileRead(example, "UTF-8"), "First startup copies the example")
         IniWrite("2025", config, "Period", "FinancialYearEnding")
-        AssertEqual(RunWait(child '"FY 2024-25 | Q1 ends 30/09/2024"', , "Hide"), 0, "Startup with existing settings")
-        AssertEqual(IniRead(config, "Period", "FinancialYearEnding"), "2025", "Startup preserves existing settings")
+        existing := FileRead(config, "UTF-8")
+        AssertEqual(RunStartupFixture(child '"FY 2024-25 | Q1 ends 30/09/2024"'), 0, "Startup with existing settings")
+        AssertEqual(FileRead(config, "UTF-8"), existing, "Startup preserves existing settings")
     } finally DirDelete(directory, true)
     AssertEqual(IsAllowedApplication([]), true, "Empty application scope allows all applications")
     AssertEqual(IsAllowedApplication(["au-hotkeys-no-such-application.exe"]), false, "Application scope rejects a non-matching foreground process")
+}
+
+RunStartupFixture(command) {
+    pid := 0, timedOut := false
+    StopChild() {
+        timedOut := true
+        if pid
+            try ProcessClose(pid)
+    }
+    SetTimer(StopChild, -8000)
+    try status := RunWait(command, , "Hide", &pid)
+    finally SetTimer(StopChild, 0)
+    if timedOut
+        throw Error("The startup fixture exceeded 8 seconds.")
+    return status
 }
 
 TestDateHelpers() {
