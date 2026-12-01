@@ -3,6 +3,7 @@
 TestExpanded() {
     AssertEqual(RegisterHotkeys.MinParams, 1, "Original registration minimum arity")
     AssertEqual(RegisterHotkeys.MaxParams, 1, "Original registration maximum arity")
+    TestStartupSettings()
     AssertComparisonRejects("ABC", "abc", "Case-only assertion mismatch fails")
     AssertComparisonRejects(1, "1", "Type-only assertion mismatch fails")
     TestDateHelpers()
@@ -59,6 +60,55 @@ TestExpanded() {
         IniDelete(legacyPath, "Hotkeys", "Picker")
         AssertEqual(ReadSettings(legacyPath).Keys["Picker"], "", "Original config remains supported")
     } finally FileDelete(legacyPath)
+}
+
+TestStartupSettings() {
+    directory := A_Temp "\au-hotkeys-startup-" ProcessExist()
+    if FileExist(directory)
+        throw Error("Startup fixture path already exists: " directory)
+    DirCreate(directory)
+    try {
+        example := directory "\config.example.ini"
+        config := directory "\config.ini"
+        script := directory "\startup.ahk"
+        contents := "[Period]`nFinancialYearEnding=2028`nQuarter=1`n[Hotkeys]`n"
+        for command in SettingDefaults()["Hotkeys"]
+            contents .= command "=`n"
+        FileAppend(contents, example, "UTF-8-RAW")
+        ; Keep the child hidden and verify the fixture disables every binding before startup.
+        source := "#Requires AutoHotkey v2.0`n#NoTrayIcon`n#Include " A_ScriptDir "\..\accounting-hotkeys.ahk`n"
+        source .= 'try {`n    config := A_ScriptDir "\config.ini"`n'
+            . '    settings := ReadSettings(FileExist(config) ? config : A_ScriptDir "\config.example.ini")`n'
+            . '    for command, key in settings.Keys`n        if key != ""`n            throw Error("Enabled fixture hotkey: " command)`n'
+            . '    StartHotkeys()`n'
+            . '    if !InStr(A_IconTip, A_Args[1])`n        throw Error("Unexpected startup period: " A_IconTip)`n'
+            . '    ExitApp(0)`n} catch Error {`n    ExitApp(1)`n}`n'
+        FileAppend(source, script, "UTF-8")
+        child := '"' A_AhkPath '" /ErrorStdOut "' script '" '
+        AssertEqual(RunStartupFixture(child '"FY 2027-28 | Q1 ends 30/09/2027"'), 0, "Startup with example settings")
+        AssertEqual(FileRead(config, "UTF-8"), FileRead(example, "UTF-8"), "First startup copies the example")
+        IniWrite("2025", config, "Period", "FinancialYearEnding")
+        existing := FileRead(config, "UTF-8")
+        AssertEqual(RunStartupFixture(child '"FY 2024-25 | Q1 ends 30/09/2024"'), 0, "Startup with existing settings")
+        AssertEqual(FileRead(config, "UTF-8"), existing, "Startup preserves existing settings")
+    } finally DirDelete(directory, true)
+    AssertEqual(IsAllowedApplication([]), true, "Empty application scope allows all applications")
+    AssertEqual(IsAllowedApplication(["au-hotkeys-no-such-application.exe"]), false, "Application scope rejects a non-matching foreground process")
+}
+
+RunStartupFixture(command) {
+    pid := 0, timedOut := false
+    StopChild() {
+        timedOut := true
+        if pid
+            try ProcessClose(pid)
+    }
+    SetTimer(StopChild, -8000)
+    try status := RunWait(command, , "Hide", &pid)
+    finally SetTimer(StopChild, 0)
+    if timedOut
+        throw Error("The startup fixture exceeded 8 seconds.")
+    return status
 }
 
 TestDateHelpers() {
