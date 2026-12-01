@@ -10,12 +10,14 @@ TestHostedDesktopFixtures() {
 
     TestInstalledStartup(root)
     TestInstalledPicker(root)
-    TestExcelDesktopFailures()
 
     ; The runner clipboard starts with this fabricated value before any test reads it.
     sample := "Croft ledger fixture"
     AssertEqual(WriteClipboardText(sample) == sample, true, "Clipboard confirms the fixture write")
     AssertEqual(ReadClipboardText() == sample, true, "Clipboard adapter reads back the fixture text")
+
+    ; The test process exits after this fixture and releases its Excel shortcut.
+    TestExcelDesktopFailures(root)
 }
 
 TestInstalledStartup(root) {
@@ -66,7 +68,7 @@ TestInstalledPicker(root) {
     }
 }
 
-TestExcelDesktopFailures() {
+TestExcelDesktopFailures(root) {
     fixtureWindow := Gui(, "AU hotkeys: fabricated non-Excel window")
     fixtureWindow.AddEdit("w200")
     tooltips := "ahk_class tooltips_class32 ahk_pid " ProcessExist()
@@ -79,6 +81,25 @@ TestExcelDesktopFailures() {
         fixtureWindow.Show()
         if !WinWaitActive("ahk_id " fixtureWindow.Hwnd, , 3)
             throw Error("The non-Excel fixture could not receive focus.")
+        settings := ReadSettings(root "\config.example.ini")
+        settings.Applications := []
+        settings.Keys := Map("ExcelAccounting", "^!F12")
+        RegisterHotkeys(settings)
+        ; The global fallback receives the key when the Excel variant is inactive.
+        received := false
+        Hotkey("^!F12", (*) => received := true)
+        try {
+            SendLevel(1)
+            SendEvent("^!{F12}")
+            deadline := A_TickCount + 2000
+            while !received && A_TickCount < deadline
+                Sleep(10)
+            AssertEqual(received, true, "The non-Excel window receives the fallback shortcut")
+        } finally {
+            SendLevel(0)
+            Hotkey("^!F12", "Off")
+        }
+
         called := false
         RunExcelCommand((_) => called := true)
         AssertEqual(called, false, "A missing worksheet never runs the formatting command")
