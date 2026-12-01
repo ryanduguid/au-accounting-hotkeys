@@ -4,6 +4,10 @@ All notable changes to this repository are recorded here. The format follows [Ke
 
 ## [Unreleased]
 
+### Added
+
+- `snippets/Fiscal-periods.ahk`: 5 bundled fiscal-period hotstrings (`zzbas1` to `zzbas4` for Australian BAS Q1 to Q4 periods and standard ATO due dates, and `zzfy` for the 1 July to 30 June financial year), covered by `tests/bundled-snippets.expected.txt` and cross-file trigger checks.
+
 ## [1.3.0] - 2026-12-01
 
 ### Added

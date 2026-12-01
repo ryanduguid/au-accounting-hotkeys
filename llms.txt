@@ -1,18 +1,21 @@
 # AU accounting hotkeys
 
 > Windows AutoHotkey v2 shortcuts for Australian accountants: type financial-year and
-> quarter-end dates, and use a searchable picker of period labels, ABN and ACN
-> formatting, text transformations and draft workpaper snippets.
+> quarter-end dates, use 19 opt-in Excel formatting shortcuts, and search a picker of
+> period labels, ABN and ACN formatting, text transformations, BAS quarter and
+> financial-year hotstrings and draft workpaper snippets.
 
-Dates and labels assume a 30 June financial-year end. They are period labels, not
-lodgement deadlines. ABN and ACN reports check format and checksum only, not
-registration, identity, active status or GST registration. Snippets are drafts to
-complete and do not establish that a procedure was performed.
+Dates and labels assume a 30 June financial-year end. Period commands emit calendar labels, not
+lodgement deadlines; the 5 bundled BAS and financial-year hotstrings state standard ATO quarterly
+due dates with the weekend and public holiday rule, not concessional or agent dates. ABN and ACN
+reports check format and checksum only, not registration, identity, active status or GST
+registration. Draft snippets contain fields to complete and do not establish that a procedure was
+performed.
 
 ## Start
 
-- [README](https://github.com/ryanduguid/au-accounting-hotkeys#readme): install AutoHotkey v2, download the repository and run `accounting-hotkeys.ahk`. Insert types the selected financial-year end, for example `30/06/2026`.
-- [Command catalogue](https://github.com/ryanduguid/au-accounting-hotkeys/blob/main/docs/commands.md): the 66 built-in commands and 12 draft snippets, with input rules and examples.
+- [README](https://github.com/ryanduguid/au-accounting-hotkeys#readme): install AutoHotkey v2, download the release zip and run `accounting-hotkeys.ahk`. Insert types the selected financial-year end, for example `30/06/2026`.
+- [Command catalogue](https://github.com/ryanduguid/au-accounting-hotkeys/blob/main/docs/commands.md): the 66 built-in commands, 12 draft snippets, 5 fiscal-period hotstrings and 19 Excel formatting shortcuts, with input rules and examples.
 - [Sources and related projects](https://github.com/ryanduguid/au-accounting-hotkeys/blob/main/docs/resources.md): inspected repositories, licences and official references.
 
 ## Related

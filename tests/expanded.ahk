@@ -892,9 +892,16 @@ TestCatalogue() {
     AssertValueError(() => ExpandSnippet(RepeatText("a", 16385), context), "Snippet over character limit")
     catalogue := LoadCommandCatalogue({Year: 2026, Quarter: 4, HolidayState: ""}, A_ScriptDir "\..")
     AssertEqual(catalogue.Errors.Length, 0, "Bundled snippets load without errors")
-    AssertEqual(catalogue.Commands.Length, 78, "Built-ins and bundled snippets discovered")
+    AssertEqual(catalogue.Commands.Length, 83, "Built-ins and bundled snippets discovered")
     for draft in LoadSnippets([A_ScriptDir "\..\snippets"], context).Items
-        AssertEqual(InStr(draft.Body, "[complete") > 0, true, "Bundled draft requires completion: " draft.Name)
+        if FileExist(A_ScriptDir "\..\snippets\" draft.Name ".txt")
+            AssertEqual(InStr(draft.Body, "[complete") > 0, true, "Bundled draft requires completion: " draft.Name)
+    fiscalHotstrings := SnippetsFromHotstrings(FileRead(A_ScriptDir "\..\snippets\Fiscal-periods.ahk", "UTF-8"))
+    AssertEqual(fiscalHotstrings.Errors.Length, 0, "Bundled fiscal-period hotstrings load without problems")
+    AssertEqual(fiscalHotstrings.Items.Length, 5, "Bundled fiscal-period hotstrings hold 5 triggers")
+    combinedSnippets := LoadSnippets([A_ScriptDir "\..\snippets", A_ScriptDir "\..\examples"], context)
+    AssertEqual(combinedSnippets.Errors.Length, 0, "Bundled snippets and examples load together without trigger conflicts")
+    AssertEqual(combinedSnippets.Items.Length, 24, "Combined bundled snippets and examples count")
 }
 
 ; Each bundled snippet must expand to its entry in bundled-snippets.expected.txt, worked out by hand

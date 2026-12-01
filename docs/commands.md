@@ -184,6 +184,8 @@ Filename preparation returns one component as text. It does not inspect paths, c
 
 The 12 bundled drafts cover year-end and quarter records requests, bank reconciliation, receivables, payables, GST, payroll, fixed assets, loans, journal support, transaction queries and a review-query register. Each contains fields to complete. Review the selected period, wording and evidence before using it.
 
+Five bundled fiscal-period hotstrings in `snippets/Fiscal-periods.ahk` load in the picker alongside the drafts (`zzbas1` to `zzbas4` for Australian BAS quarters and standard ATO due dates, and `zzfy` for the 1 July to 30 June financial year). Run `snippets/Fiscal-periods.ahk` with AutoHotkey v2 to type the triggers directly; if you copy it into `snippets.local` to customise wording, use unique trigger names across both folders.
+
 See [custom snippets](../README.md#customise-snippets) for the token list, local folder and limits. Snippets have no script or plug-in execution facility.
 
 ## Excel formatting shortcuts
