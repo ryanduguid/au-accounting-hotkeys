@@ -53,6 +53,7 @@ TestExpanded() {
     AssertEqual(exampleHotstrings.Errors.Length, 0, "Hotstring example loads without problems")
     AssertEqual(exampleHotstrings.Items.Length, 6, "Hotstring example holds 6 snippets")
     legacyPath := A_Temp "\au-hotkeys-legacy-" ProcessExist() ".ini"
+    AssertValueError(() => ReadSettings(legacyPath), "A missing settings file reports its path", "Settings file does not exist: " legacyPath)
     FileCopy(A_ScriptDir "\..\config.example.ini", legacyPath)
     try {
         IniDelete(legacyPath, "Hotkeys", "Picker")
@@ -90,6 +91,7 @@ TestDateHelpers() {
     AssertEqual(MonthFromDate("2024-02-03", "Label"), "February 2024", "Explicit input month label")
     AssertEqual(MonthFromDate("03/02/2024", "Start"), "01/02/2024", "Explicit input month start")
     AssertEqual(MonthFromDate("20240203", "End"), "29/02/2024", "Explicit input month end")
+    AssertValueError(() => MonthFromDate("20240203", "Unknown"), "An unsupported month display is rejected", "Unknown month result.")
     for inputDate in ["29/02/2024", "2024-02-29", "20240229", " `r`n29/02/2024`t "] {
         AssertEqual(ConvertDate(inputDate, "AU"), "29/02/2024", "Strict date to AU")
         AssertEqual(ConvertDate(inputDate, "ISO"), "2024-02-29", "Strict date to ISO")
@@ -125,6 +127,7 @@ TestIdentifiersAndText() {
     AssertEqual(ABNChecksumPasses("10 000 000 000"), true, "Fabricated ABN pass vector")
     AssertEqual(ABNChecksumPasses("10 000 000 001"), false, "Fabricated ABN fail vector")
     AssertEqual(ABNChecksumPasses("00000090000"), false, "Leading-zero ABN format policy")
+    AssertEqual(ABNChecksumPasses("123"), false, "An incomplete ABN fails the checksum check")
     AssertEqual(FormatACN("004085616"), "004 085 616", "ASIC leading-zero worked example")
     AssertEqual(ACNChecksumPasses("004 085 616"), true, "Published ACN checksum")
     AssertEqual(ACNChecksumPasses("001234564"), true, "Fabricated ACN pass vector")
@@ -140,6 +143,7 @@ TestIdentifiersAndText() {
     AssertValueError(() => FormatCheckedABN("5182475355"), "Short ABN rejected", "Identifier must contain exactly 11 digits.")
     AssertEqual(IdentifierReport("10000000000", "ABN"), "ABN 10 000 000 000`nFormat/checksum: passes`nRegistry/existence/status: not checked", "Checksum scope wording")
     AssertEqual(InStr(IdentifierReport("001234565", "ACN"), "fails") > 0, true, "Failed checksum reported")
+    AssertValueError(() => IdentifierReport("10000000000", "Unknown"), "An unknown identifier type is rejected", "Identifier type must be ABN or ACN.")
     AssertEqual(TrimLines("  first `r`n`tsecond`t`rthird "), "first`nsecond`nthird", "Trim line ends")
     AssertEqual(CollapseHorizontalWhitespace(" first`t `tvalue `r`n next  row "), "first value`nnext row", "Collapse horizontal spaces")
     AssertEqual(SingleLine(" first `r`n`tsecond " Chr(0xA0) "value"), "first second value", "Single-line whitespace")
@@ -701,6 +705,10 @@ TestWorkpaperArithmetic() {
         AssertEqual(DateOffset(offset[1]), offset[2], "Date offset " offset[1])
     for badOffset in ["31/12/9999 + 1 day", "01/01/1601 - 1 day", "15/12/9999 + 1 month", "15/01/1601 - 1 month", "31/01/2024 + 1", "31/01/2024 1 month", "31/01/2024 + 1 year", "31/01/2024 + 1.5 months", "31/01/2024 + 100000 days", "+ 1 day", "31/01/2024 +- 1 day", "31/02/2024 + 1 day", "31/01/2024 + 1 day`n+ 1 day"]
         AssertValueError(DateOffset.Bind(badOffset), "Bad date offset rejected: " badOffset)
+    offset := "31/01/2024 + 1 month"
+    offsetAtLimit := RepeatText(" ", 64 - StrLen(offset)) offset
+    AssertEqual(DateOffset(offsetAtLimit), "29/02/2024", "Date offset accepts exactly 64 characters")
+    AssertValueError(() => DateOffset(" " offsetAtLimit), "Date offset rejects 65 characters", "Enter one date offset of at most 64 characters.")
     for outside in ["31/12/9999 + 1 day", "01/01/1601 - 1 day", "15/12/9999 + 1 month"] {
         try {
             DateOffset(outside)
@@ -737,6 +745,10 @@ TestWorkpaperArithmetic() {
         AssertEqual(DueDate(due[1]), due[2], "Due date " due[1])
     for badTerms in ["15/01/2026 30th of next month", "15/01/2026 29th of next month", "15/01/2026 0th of next month", "15/01/2026 30 days EOM", "15/01/2026", "15/01/2026 net thirty", "31/12/9999 net 1", "15/12/9999 20th of next month", "net 30", "15/01/2026 net 30 net 30", "15/01/2026 net 10000", "15/01/2026`nnet 30`nnet 30", "15/01/2026 1nd of next month", "15/01/2026 2st of next month", "15/01/2026 3th of next month", "15/01/2026 11st of next month", "15/01/2026 12nd of next month", "15/01/2026 13rd of next month", "15/01/2026 21th of next month", "15/01/2026 22rd of next month"]
         AssertValueError(DueDate.Bind(badTerms), "Bad payment terms rejected: " badTerms)
+    invoice := "15/01/2026 net 30"
+    invoiceAtLimit := RepeatText(" ", 100 - StrLen(invoice)) invoice
+    AssertEqual(DueDate(invoiceAtLimit), "14/02/2026", "Invoice terms accept exactly 100 characters")
+    AssertValueError(() => DueDate(" " invoiceAtLimit), "Invoice terms reject 101 characters", "Enter an invoice date and terms in at most 100 characters.")
 
     ; Dates from the ATO's tables for 1 July 2026 to 30 June 2027. 6 November 2026 is a Friday.
     for business in [
@@ -891,6 +903,8 @@ TestSnippetLoading() {
     DirCreate(directory "\nested")
     DirCreate(directory "\other")
     paths := [directory "\alpha.txt", directory "\zeta.txt", directory "\bad.txt", directory "\binary.txt", directory "\nul.txt", directory "\ignore.ini", directory "\nested\hidden.txt", directory "\other\ALPHA.txt"]
+    emptyPath := directory "\empty.txt"
+    paths.Push(emptyPath)
     try {
         FileAppend("Unicode " Chr(0xE9) " {{FY_END}}", paths[1], "UTF-8")
         FileAppend("second", paths[2], "UTF-8-RAW")
@@ -912,6 +926,9 @@ TestSnippetLoading() {
         AssertEqual(ReadUtf8Snippet(paths[1]), loaded.Items[1].Body, "Read-only source unchanged")
         AssertEqual(LoadSnippets([directory "\missing"], context).Items.Length, 0, "Missing snippet directory yields none")
         AssertEqual(DirExist(directory "\missing"), "", "Missing directory was not created")
+        AssertValueError(() => ReadUtf8Snippet(emptyPath), "A missing snippet cannot be read", "Snippet could not be opened for reading.")
+        FileOpen(emptyPath, "w", "UTF-8-RAW").Close()
+        AssertValueError(() => ReadUtf8Snippet(emptyPath), "An empty snippet cannot be read", "Snippet must contain 1 to 65,536 UTF-8 bytes.")
     } finally {
         FileSetAttrib("-R", paths[1])
         for path in paths {
