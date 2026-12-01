@@ -1,0 +1,131 @@
+>>> Bank-reconciliation-workpaper
+Bank reconciliation at 30/06/2026
+Account: [complete]
+Statement source and date: [complete]
+Statement closing balance: [complete]
+Outstanding deposits and payments: [complete]
+Ledger balance: [complete]
+Difference: [complete]
+Items requiring investigation: [complete]
+Supporting document references: [complete]
+Work performed and conclusion: [complete after review]
+Prepared/reviewed by and dates: [complete]
+>>> Creditor-review-workpaper
+Payables review at 30/06/2026
+Aged report source and date: [complete]
+Total compared with ledger: [complete]
+Supplier statements and subsequent payments examined: [complete]
+Unrecorded liabilities or unusual debit balances: [complete]
+Supporting evidence and proposed treatment: [complete]
+Unresolved queries: [complete]
+Work performed and conclusion: [complete after review]
+Prepared/reviewed by and dates: [complete]
+>>> Debtor-review-workpaper
+Receivables review at 30/06/2026
+Aged report source and date: [complete]
+Total compared with ledger: [complete]
+Subsequent receipts examined: [complete]
+Disputed, overdue or related-party balances: [complete]
+Supporting evidence and proposed treatment: [complete]
+Unresolved queries: [complete]
+Work performed and conclusion: [complete after review]
+Prepared/reviewed by and dates: [complete]
+>>> Fixed-assets-workpaper
+Fixed assets review for 2025-26
+Register and ledger sources: [complete]
+Opening balance comparison: [complete]
+Additions and supporting invoices: [complete]
+Disposals and supporting documents: [complete]
+Depreciation basis and calculations reviewed: [complete]
+Closing balance comparison: [complete]
+Differences and proposed adjustments: [complete]
+Work performed and conclusion: [complete after review]
+Prepared/reviewed by and dates: [complete]
+>>> GST-reconciliation-workpaper
+GST reconciliation for 01/10/2025 to 31/12/2025
+Ledger and report sources: [complete]
+Accounting/reporting basis used: [complete]
+Opening balances and prior-period items: [complete]
+Amounts compared with activity statement records: [complete]
+Timing differences and adjustments: [complete]
+Supporting tax invoice references: [complete]
+Unresolved differences: [complete]
+Work performed and conclusion: [complete after review]
+Prepared/reviewed by and dates: [complete]
+>>> Journal-support-note
+Proposed journal support for FY 2025-26
+Journal date and reference: [complete]
+Purpose: [complete]
+Source documents: [complete]
+Accounts, debit/credit amounts and tax treatment: [complete]
+Calculation and reasoning: [complete]
+Effect on balances and reporting: [complete]
+Approval required and obtained: [complete]
+Posting/review status: [complete]
+>>> Loan-reconciliation-workpaper
+Loan reconciliation at 30/06/2026
+Lender and agreement reference: [complete]
+Statement dates and balances: [complete]
+Principal repayments and interest compared with ledger: [complete]
+Fees, refinancing or other changes: [complete]
+Current/non-current classification basis: [complete]
+Differences and proposed adjustments: [complete]
+Work performed and conclusion: [complete after review]
+Prepared/reviewed by and dates: [complete]
+>>> Payroll-reconciliation-workpaper
+Payroll reconciliation for 01/07/2025 to 30/06/2026
+Payroll reports and ledger sources: [complete]
+Gross wages, PAYG withholding and superannuation compared: [complete]
+Payments and liability balances examined: [complete]
+Relevant reporting records compared: [complete]
+Differences, timing items and proposed adjustments: [complete]
+Unresolved queries: [complete]
+Work performed and conclusion: [complete after review]
+Prepared/reviewed by and dates: [complete]
+>>> Quarter-records-request
+Records requested for FY 2025-26 Q2 (01/10/2025 to 31/12/2025)
+
+Entity/client: [complete]
+Recipient/contact: [complete]
+Response due: [complete]
+Tailoring or exclusions: [complete after review]
+
+Please provide bank statements and transaction records covering 01/10/2025 to 31/12/2025, together with supporting invoices and payroll records where applicable.
+
+Please identify missing documents, unusual transactions and any changes to the business during the period.
+>>> Review-query-register
+Review queries for FY 2025-26
+Workpaper/account reference: [complete]
+Issue and supporting evidence: [complete]
+Action requested: [complete]
+Responsible person and due date: [complete]
+Response and document references: [complete]
+Resolution and reviewer sign-off: [complete after review]
+>>> Transaction-query
+Transaction query for FY 2025-26
+Date: [complete]
+Description and amount: [complete]
+Account/source reference: [complete]
+
+Please confirm the purpose of this transaction and provide its supporting document. Where the transaction contains both business and private use, please provide the information supporting that split.
+
+Response and supporting references: [complete]
+Treatment and review status: [complete after assessment]
+>>> Year-end-records-request
+Records requested for FY 2025-26 (01/07/2025 to 30/06/2026)
+
+Entity/client: [complete]
+Recipient/contact: [complete]
+Response due: [complete]
+Tailoring or exclusions: [complete after review]
+
+Please provide the following for the selected period:
+* Bank and credit card statements, including the statement covering 30/06/2026.
+* Receivables and payables reports at 30/06/2026, with notes on disputed or overdue balances.
+* Details of asset purchases, disposals and finance agreements.
+* Stocktake records and the basis of valuation, where applicable.
+* Loan statements and supporting agreements.
+* Payroll and superannuation reconciliation records, where applicable.
+* Details of transactions needing clarification.
+
+Please confirm which items apply and when the records will be available.
