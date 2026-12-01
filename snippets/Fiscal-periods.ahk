@@ -3,8 +3,9 @@
 ;
 ; Bundled fiscal-period hotstrings for Australian BAS quarters and financial
 ; years. The picker loads each :T: entry out of the box without running this
-; file; copy it into snippets.local or run it with AutoHotkey v2 to type the
-; triggers directly.
+; file; run it with AutoHotkey v2 to type the triggers directly. If you copy it
+; into snippets.local to customise wording, use unique trigger names across
+; both folders.
 #Requires AutoHotkey v2.0
 
 :T:zzbas1::BAS Q1 (1 July to 30 September): standard quarterly BAS due 28 October (next business day if a weekend or public holiday).
