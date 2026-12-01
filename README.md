@@ -23,12 +23,12 @@ Type Australian workpaper dates and use a searchable library of period labels, d
 ## Start
 
 1. Install [AutoHotkey v2](https://www.autohotkey.com/) on Windows, or run `winget install --id AutoHotkey.AutoHotkey --exact` in a terminal.
-2. From the [latest release](https://github.com/ryanduguid/au-accounting-hotkeys/releases/latest), download `au-accounting-hotkeys-v1.2.0.zip` and `SHA256SUMS` into one folder. In PowerShell in that folder, check that the 2 hashes shown match, then extract the zip:
+2. From the [latest release](https://github.com/ryanduguid/au-accounting-hotkeys/releases/latest), download `au-accounting-hotkeys-v1.3.0.zip` and `SHA256SUMS` into one folder. In PowerShell in that folder, check that the 2 hashes shown match, then extract the zip:
 
    ```powershell
-   (Get-FileHash .\au-accounting-hotkeys-v1.2.0.zip -Algorithm SHA256).Hash.ToLower()
+   (Get-FileHash .\au-accounting-hotkeys-v1.3.0.zip -Algorithm SHA256).Hash.ToLower()
    Get-Content .\SHA256SUMS
-   Expand-Archive .\au-accounting-hotkeys-v1.2.0.zip -DestinationPath .
+   Expand-Archive .\au-accounting-hotkeys-v1.3.0.zip -DestinationPath .
    ```
 
 3. Double-click `accounting-hotkeys.ahk` in the extracted `au-accounting-hotkeys` folder.
@@ -201,7 +201,7 @@ CodeQL, actionlint and zizmor check the GitHub Actions workflows. For each tagge
 
 **How do I install it on Windows?** Follow [Start](#start): install AutoHotkey v2, download and check the release zip, extract it, then double-click `accounting-hotkeys.ahk`. Pressing **Insert** in a blank document types the selected financial-year end.
 
-**Which AutoHotkey version do I need?** AutoHotkey v2.0 or later; every script declares `#Requires AutoHotkey v2.0`, and v1 refuses to run them. CI tests the pinned release named under [Check changes](#check-changes), in 64-bit and 32-bit builds.
+**Which AutoHotkey version do I need?** AutoHotkey v2.0 or later; every script declares `#Requires AutoHotkey v2.0`, and v1 refuses to run them. CI tests AutoHotkey 2.0.33, the version these scripts are checked against, in 64-bit and 32-bit builds.
 
 **How do I add or change a trigger?** To change a shortcut, choose **Open settings** from the tray menu, edit a line under `[Hotkeys]` and choose **Reload Script**; a key given to 2 commands is refused. To add a text trigger, use **Add snippet** in the picker, or put an `.ahk` file of hotstrings in `snippets.local` (see [Customise snippets](#customise-snippets) and [examples/Accounting-hotstrings.ahk](examples/Accounting-hotstrings.ahk)).
 

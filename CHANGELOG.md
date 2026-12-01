@@ -4,23 +4,27 @@ All notable changes to this repository are recorded here. The format follows [Ke
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-01
+
 ### Added
 
-- `examples/Accounting-hotstrings.ahk`: 6 example hotstrings, each beginning `zz`, that load in the picker when copied into `snippets.local`.
-- A README section of questions and answers on installing, trigger changes, accidental firing, privacy and removal.
-- `tests/bundled-snippets.expected.txt`: the text each of the 12 bundled snippets expands to for FY 2025-26 Q2, worked out by hand. The tests compare every expansion with it exactly and fail when a bundled snippet has no entry or an entry has no snippet.
+- `examples/Accounting-hotstrings.ahk`: 6 example hotstrings, each beginning `zz`, that load in the picker when copied into `snippets.local`. (#89)
+- A README section of questions and answers on installing, trigger changes, accidental firing, privacy and removal. (#89)
+- `tests/bundled-snippets.expected.txt`: the text each of the 12 bundled snippets expands to for FY 2025-26 Q2, worked out by hand. The tests compare every expansion with it exactly and fail when a bundled snippet has no entry or an entry has no snippet. (#93)
 
 ### Changed
 
-- CI tests against AutoHotkey 2.0.33, the release winget now offers.
-- `docs/security.md` verifies the current release, v1.2.0, and `tests/check-readme.ps1` fails when its verification commands name another version or another signer workflow.
-- A weekly `AutoHotkey pin` workflow fails when winget offers a newer AutoHotkey v2 release than CI's pinned runtime.
-- Tests check how hotstring snippets read each escape sequence AutoHotkey documents against what the AutoHotkey running CI makes of the same text, and that a backtick before any other character is still refused. The README lists the escape sequences read.
+- CI tests against AutoHotkey 2.0.33, the release winget now offers. (#90)
+- `docs/security.md` verifies the current release, v1.2.0, and `tests/check-readme.ps1` fails when its verification commands name another version or another signer workflow. (#86)
+- A weekly `AutoHotkey pin` workflow fails when winget offers a newer AutoHotkey v2 release than CI's pinned runtime. (#90)
+- A check fails when 2 hotstring triggers collide. (#85)
+- The attribution and secret-scan workflows are pinned to release-policy v0.6.0, and `.githooks/commit-msg` matches the current shared copy. (#91, #92)
+- Tests check how hotstring snippets read each escape sequence AutoHotkey documents against what the AutoHotkey running CI makes of the same text, and that a backtick before any other character is still refused. The README lists the escape sequences read. (#88)
 
 ### Fixed
 
-- `tests/check-triggers.ps1` scanned 0 files, because `snippets` and `examples` held no `.ahk` file, so it passed whatever hotstrings a script contained. It now fails when it finds no `.ahk` file or no hotstring, tests those failures and the collision rules against temporary files, checks its file and hotstring counts against a separate walk of the folders, and prints the counts in CI.
-- The picker checks a snippet file for a link on the handle it reads, so a file replaced by a symbolic link after the folder is listed is refused instead of read from the link's target.
+- `tests/check-triggers.ps1` scanned 0 files, because `snippets` and `examples` held no `.ahk` file, so it passed whatever hotstrings a script contained. It now fails when it finds no `.ahk` file or no hotstring, tests those failures and the collision rules against temporary files, checks its file and hotstring counts against a separate walk of the folders, and prints the counts in CI. (#89)
+- The picker checks a snippet file for a link on the handle it reads, so a file replaced by a symbolic link after the folder is listed is refused instead of read from the link's target. (#87)
 
 ## [1.2.0] - 2026-11-25
 

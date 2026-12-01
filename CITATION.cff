@@ -10,7 +10,7 @@ version: 1.2.0
 date-released: 2026-11-25
 repository-code: "https://github.com/ryanduguid/au-accounting-hotkeys"
 url: "https://duguid.com.au/"
-license-url: "https://github.com/ryanduguid/au-accounting-hotkeys/blob/v1.2.0/LICENSE"
+license-url: "https://github.com/ryanduguid/au-accounting-hotkeys/blob/v1.3.0/LICENSE"
 keywords:
   - accounting
   - australia
