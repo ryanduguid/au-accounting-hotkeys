@@ -141,33 +141,33 @@ CheckTokenDelimiters(text) {
 ; opened handle if it is a reparse point, so a file replaced by a link after the folder was listed
 ; is refused too; the handle that passed the check is the one read. NTFS hard links are not
 ; reparse points and are not detected.
-ReadUtf8Snippet(path, maximum := 16384) {
+ReadUtf8Snippet(path, maximum := 16384, call := DllCall) {
     ; GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, OPEN_EXISTING.
-    handle := DllCall("CreateFileW", "Str", path, "UInt", 0x80000000, "UInt", 7, "Ptr", 0, "UInt", 3, "UInt", 0x200000, "Ptr", 0, "Ptr")
+    handle := call("CreateFileW", "Str", path, "UInt", 0x80000000, "UInt", 7, "Ptr", 0, "UInt", 3, "UInt", 0x200000, "Ptr", 0, "Ptr")
     if handle = -1
         throw ValueError("Snippet could not be opened for reading.")
     try {
         ; BY_HANDLE_FILE_INFORMATION; FILE_ATTRIBUTE_REPARSE_POINT is 0x400.
         information := Buffer(52, 0)
-        if !DllCall("GetFileInformationByHandle", "Ptr", handle, "Ptr", information)
+        if !call("GetFileInformationByHandle", "Ptr", handle, "Ptr", information)
             throw ValueError("Snippet could not be opened for reading.")
         if NumGet(information, 0, "UInt") & 0x400
             throw ValueError("Linked snippet files are not loaded.")
         length := 0
-        if !DllCall("GetFileSizeEx", "Ptr", handle, "Int64*", &length)
+        if !call("GetFileSizeEx", "Ptr", handle, "Int64*", &length)
             throw ValueError("Snippet could not be read completely.")
         if length = 0 || length > 65536
             throw ValueError("Snippet must contain 1 to 65,536 UTF-8 bytes.")
         bytes := Buffer(length)
         read := 0
-        if !DllCall("ReadFile", "Ptr", handle, "Ptr", bytes, "UInt", length, "UInt*", &read, "Ptr", 0) || read != length
+        if !call("ReadFile", "Ptr", handle, "Ptr", bytes, "UInt", length, "UInt*", &read, "Ptr", 0) || read != length
             throw ValueError("Snippet could not be read completely.")
-    } finally DllCall("CloseHandle", "Ptr", handle)
-    characters := DllCall("MultiByteToWideChar", "UInt", 65001, "UInt", 8, "Ptr", bytes, "Int", length, "Ptr", 0, "Int", 0)
+    } finally call("CloseHandle", "Ptr", handle)
+    characters := call("MultiByteToWideChar", "UInt", 65001, "UInt", 8, "Ptr", bytes, "Int", length, "Ptr", 0, "Int", 0)
     if characters = 0
         throw ValueError("Snippet must be well-formed UTF-8.")
     wide := Buffer(characters * 2)
-    if DllCall("MultiByteToWideChar", "UInt", 65001, "UInt", 8, "Ptr", bytes, "Int", length, "Ptr", wide, "Int", characters) != characters
+    if call("MultiByteToWideChar", "UInt", 65001, "UInt", 8, "Ptr", bytes, "Int", length, "Ptr", wide, "Int", characters) != characters
         throw ValueError("Snippet could not be decoded.")
     body := StrGet(wide, characters, "UTF-16")
     if SubStr(body, 1, 1) = Chr(0xFEFF)

@@ -36,11 +36,8 @@ ReadSettings(path) {
     applicationList := Trim(IniRead(path, "Scope", "Applications", defaults["Scope"]["Applications"]))
     for name in StrSplit(applicationList, ",") {
         name := Trim(name)
-        if name = "" {
-            if applicationList != ""
-                throw ValueError("Applications must not contain empty entries.")
-            continue
-        }
+        if name = ""
+            throw ValueError("Applications must not contain empty entries.")
         if !RegExMatch(name, "i)^[\w .-]+\.exe\z")
             throw ValueError("Applications must be executable names, such as EXCEL.EXE.")
         applications.Push(name)

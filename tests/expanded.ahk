@@ -30,6 +30,7 @@ TestExpanded() {
     TestExcelValues()
     TestExcelLayout()
     TestPrecedentTrace()
+    AssertEqual(SettingsWith([["Scope", "Applications", ""]]).Applications.Length, 0, "A blank application scope is unrestricted")
     AssertEqual(SettingsWith([]).Keys["Picker"], "", "Picker disabled by default")
     AssertEqual(SettingsWith([["Hotkeys", "Picker", "!^Space"]]).Keys["Picker"], "^!Space", "Picker mapping normalised")
     AssertValueError(() => SettingsWith([["Hotkeys", "Picker", "Ins"]]), "Picker alias conflict rejected")
@@ -986,6 +987,7 @@ TestSnippetLoading() {
         AssertEqual(FileGetTime(paths[1], "M"), before, "Loader preserves modified timestamp")
         AssertEqual(InStr(FileGetAttrib(paths[1]), "R") > 0, true, "Loader preserves read-only attribute")
         AssertEqual(ReadUtf8Snippet(paths[1]), loaded.Items[1].Body, "Read-only source unchanged")
+        TestSnippetReadFailures(paths[1])
         AssertEqual(LoadSnippets([directory "\missing"], context).Items.Length, 0, "Missing snippet directory yields none")
         AssertEqual(DirExist(directory "\missing"), "", "Missing directory was not created")
         AssertValueError(() => ReadUtf8Snippet(emptyPath), "A missing snippet cannot be read", "Snippet could not be opened for reading.")
@@ -1001,6 +1003,33 @@ TestSnippetLoading() {
         DirDelete(directory "\other")
         DirDelete(directory)
     }
+}
+
+TestSnippetReadFailures(path) {
+    for failure in [
+        ["GetFileInformationByHandle", 1, "Snippet could not be opened for reading."],
+        ["GetFileSizeEx", 1, "Snippet could not be read completely."],
+        ["ReadFile", 1, "Snippet could not be read completely."],
+        ["MultiByteToWideChar", 2, "Snippet could not be decoded."]
+    ] {
+        fault := {Operation: failure[1], Remaining: failure[2], Closed: 0}
+        call := FailSnippetReadCall.Bind(fault)
+        AssertValueError(() => ReadUtf8Snippet(path, 16384, call), fault.Operation " failure is reported", failure[3])
+        AssertEqual(fault.Remaining, 0, fault.Operation " failure was exercised")
+        AssertEqual(fault.Closed, 1, "File handle closed after " fault.Operation " failure")
+    }
+}
+
+FailSnippetReadCall(fault, operation, args*) {
+    if operation = fault.Operation {
+        fault.Remaining -= 1
+        if fault.Remaining = 0
+            return 0
+    }
+    result := DllCall(operation, args*)
+    if operation = "CloseHandle"
+        fault.Closed += result
+    return result
 }
 
 ; The open itself refuses a symbolic link, not only the folder listing, so a file replaced by a link
