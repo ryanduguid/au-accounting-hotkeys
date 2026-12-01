@@ -21,14 +21,14 @@ HotstringEntry(name, text) {
 ; Appends a snippet to snippets.local\Added.ahk and returns the reloaded catalogue. Refuses a label
 ; already loaded and text the loader would not read back exactly. If the loader would then miss the
 ; new snippet or one it loaded before (its file, size or count limits), the append is undone.
-AddHotstringSnippet(root, name, text, settings) {
+AddHotstringSnippet(root, name, text, settings, parse := SnippetsFromHotstrings, openFile := FileOpen) {
     if !RegExMatch(name, "^[!-~]{1,40}\z")
         throw ValueError("Use a trigger of 1 to 40 ASCII letters, digits or symbols, without spaces.")
     text := CheckedText(NormaliseLineEndings(text), 16384)
     if InStr(text, "{{") || InStr(text, "}}")
         throw ValueError("Text must not contain {{ or }}. For date tokens or fields, add a .txt snippet instead.")
     line := HotstringEntry(name, text)
-    parsed := SnippetsFromHotstrings(line)
+    parsed := parse(line)
     if parsed.Items.Length != 1 || parsed.Items[1].Name !== name || parsed.Items[1].Body !== text
         throw ValueError("This text cannot be stored exactly in Added.ahk.")
     before := LoadCommandCatalogue(settings, root).Commands
@@ -43,7 +43,7 @@ AddHotstringSnippet(root, name, text, settings) {
         throw ValueError("Linked snippet folders and files are not changed.")
     size := FileExist(path) ? FileGetSize(path) : -1
     if size > 0 {
-        handle := FileOpen(path, "r")
+        handle := openFile(path, "r")
         handle.Pos := size - 1
         line := (handle.ReadUChar() = 10 ? "" : "`n") line
         handle.Close()
@@ -63,7 +63,7 @@ AddHotstringSnippet(root, name, text, settings) {
             if size < 0
                 FileDelete(path)
             else {
-                handle := FileOpen(path, "rw")
+                handle := openFile(path, "rw")
                 handle.Length := size
                 handle.Close()
             }
