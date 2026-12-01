@@ -29,7 +29,7 @@ jobs:
           persist-credentials: false
       - name: Build the pinned interpreter and measure the native tests
         shell: pwsh
-        run: ./tests/coverage.ps1 -RuntimeSource .tools/autohotkey-coverage -OutputPath "$env:RUNNER_TEMP/coverage-hotkeys.lcov"
+        run: ./tests/coverage.ps1 -RuntimeSource .tools/autohotkey-coverage -OutputPath "$env:RUNNER_TEMP/coverage-hotkeys.lcov" -UI
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: hotkeys-coverage
