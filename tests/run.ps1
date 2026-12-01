@@ -24,7 +24,9 @@ try {
     $process = Start-Process -FilePath $AutoHotkey -ArgumentList $arguments -WindowStyle Hidden -PassThru -RedirectStandardOutput $stdoutPath -RedirectStandardError $stderrPath
     $null = $process.Handle
     if (-not $process.WaitForExit($timeoutSeconds * 1000)) {
-        Stop-Process -Id $process.Id
+        Stop-Process -InputObject $process -ErrorAction SilentlyContinue
+        $null = $process.WaitForExit(5000)
+        Get-Content -LiteralPath $stdoutPath, $stderrPath -ErrorAction SilentlyContinue
         throw "AutoHotkey tests exceeded $timeoutSeconds seconds."
     }
     $process.WaitForExit()
@@ -38,7 +40,12 @@ try {
         throw 'AutoHotkey did not report a successful test run.'
     }
 } finally {
-    Remove-Item -LiteralPath $stdoutPath, $stderrPath -Force -ErrorAction SilentlyContinue
-    Remove-Item -LiteralPath $runDirectory -ErrorAction SilentlyContinue
+    try {
+        [IO.File]::Delete($stdoutPath)
+        [IO.File]::Delete($stderrPath)
+        [IO.Directory]::Delete($runDirectory)
+    } catch {
+        Write-Warning "Could not clean the AutoHotkey test directory: $($_.Exception.Message)"
+    }
 }
 exit 0

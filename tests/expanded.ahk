@@ -1320,27 +1320,24 @@ TestPickerOwnsDialogs() {
 }
 
 ObservePickerDialog(action, title, response) {
-    seen := {Owner: 0, Allowed: "", TimedOut: false}
+    seen := {Owner: 0, Allowed: ""}
     timer := InspectPickerDialog.Bind(seen, title, response, A_TickCount + 3000)
     SetTimer(timer, 100)
     try seen.Result := action.Call()
     finally SetTimer(timer, 0)
-    if seen.TimedOut
-        throw Error("Could not inspect and dismiss the active test dialog: " title)
     return seen
 }
 
 InspectPickerDialog(seen, title, response, deadline) {
-    selector := "ahk_class #32770 ahk_pid " ProcessExist()
     if A_TickCount >= deadline {
-        seen.TimedOut := true
-        ; Only this test process can own a matching modal window.
-        for dialog in WinGetList(selector)
-            try PostMessage(0x111, response, 0, , dialog)
-    } else if dialog := WinActive(title " " selector) {
+        FileAppend("FAIL: Could not inspect and dismiss the active test dialog: " title "`n", "**")
+        ExitApp(1)
+    }
+    if dialog := WinActive(title " ahk_pid " ProcessExist()) {
         seen.Owner := DllCall("GetWindow", "Ptr", dialog, "UInt", 4, "Ptr") ; GW_OWNER
         seen.Allowed := IsAllowedApplication([])
-        try PostMessage(0x111, response, 0, , dialog) ; WM_COMMAND with IDOK or IDNO.
+        ; WM_COMMAND with IDOK or IDNO. The title and process both match the fixture dialog.
+        DllCall("PostMessageW", "Ptr", dialog, "UInt", 0x111, "UPtr", response, "Ptr", 0, "Int")
     }
 }
 
