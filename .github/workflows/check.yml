@@ -31,7 +31,10 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Path .tools -Force | Out-Null
-          Invoke-WebRequest -Uri 'https://github.com/AutoHotkey/AutoHotkey/releases/download/v2.0.33/AutoHotkey_2.0.33.zip' -OutFile '.tools/AutoHotkey.zip'
+          $asset = 'https://github.com/AutoHotkey/AutoHotkey/releases/download/v2.0.33/AutoHotkey_2.0.33.zip'
+          # A unique URL gives each job a fresh signed release redirect.
+          $uri = $asset + '?job=' + [guid]::NewGuid().ToString('N')
+          Invoke-WebRequest -Uri $uri -OutFile '.tools/AutoHotkey.zip'
           $expected = '6764462eef507850500c372453841512da503d9bfdabe0130f8fb6ddc8af6b49'
           $actual = (Get-FileHash '.tools/AutoHotkey.zip' -Algorithm SHA256).Hash.ToLowerInvariant()
           if ($actual -cne $expected) { throw 'AutoHotkey archive checksum mismatch.' }
