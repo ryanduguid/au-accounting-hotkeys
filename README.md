@@ -85,7 +85,7 @@ They work only in Excel. Ctrl + Z undoes the indent and decimal shortcuts, which
 
 ## Command library
 
-The picker includes 66 built-in commands and 12 draft snippets:
+The picker includes 66 built-in commands, 12 draft snippets and 5 fiscal-period hotstrings:
 
 - Copy financial-year and quarter starts, ends, ranges, ISO dates and filename labels.
 - List the selected year's month ends.
@@ -98,6 +98,7 @@ The picker includes 66 built-in commands and 12 draft snippets:
 - Trim, normalise, number, sort and deduplicate text, or turn lines into a CSV row, a tab-separated row or a quoted list.
 - Prepare a filename component as text, without renaming a file.
 - Start records requests, reconciliation workpapers, journal support notes and review queries from editable drafts.
+- Insert standard Australian BAS quarter periods and due dates (`zzbas1` to `zzbas4`) and 1 July to 30 June financial-year notes (`zzfy`).
 
 See the [command catalogue](docs/commands.md) for every command, input rule and example. [Sources and related projects](docs/resources.md) records the inspected repositories, licences and official references.
 
@@ -165,7 +166,7 @@ Configuration examples: [Excel and Word](examples/excel-word.ini), or [picker on
 
 ## Customise snippets
 
-Bundled drafts live in `snippets`. To keep your own wording local, create a `snippets.local` directory beside the script and put UTF-8 `.txt` files in it. Start with [Custom-snippet.txt](examples/Custom-snippet.txt), or copy [Accounting-hotstrings.ahk](examples/Accounting-hotstrings.ahk) for 6 hotstring examples. Filenames become labels and must start with an ASCII letter or digit. Remaining characters may be ASCII letters, digits, spaces, underscores or hyphens, with at most 80 characters in total. Labels are compared case-insensitively; use a unique label across both folders.
+Bundled drafts and fiscal-period hotstrings ([Fiscal-periods.ahk](snippets/Fiscal-periods.ahk)) live in `snippets`. To keep your own wording local, create a `snippets.local` directory beside the script and put UTF-8 `.txt` or `.ahk` files in it. Start with [Custom-snippet.txt](examples/Custom-snippet.txt), or copy [Accounting-hotstrings.ahk](examples/Accounting-hotstrings.ahk) for 6 extra hotstring examples. Filenames become labels and must start with an ASCII letter or digit. Remaining characters may be ASCII letters, digits, spaces, underscores or hyphens, with at most 80 characters in total. Labels are compared case-insensitively; use a unique label across both folders.
 
 To add a snippet without leaving the picker, choose **Add snippet**, type a trigger and the text, and choose **Save**. The picker appends it to `snippets.local\Added.ahk` as an AutoHotkey hotstring that types the text literally, escaping backticks, colons, semicolons, tabs, line breaks and spaces at either end, then reloads and selects it. The trigger becomes the label, so it follows the hotstring rules below; a trigger already used by another snippet, ignoring case, is refused, as is text containing `{{` or `}}`. If the picker would then fail to load the new snippet or one it already loads, for example because a limit below would be passed, the save is undone and the reason shown. For date tokens or fields, add a `.txt` file instead.
 

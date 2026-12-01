@@ -45,6 +45,8 @@ if (-not (Test-Path -LiteralPath (Join-Path $root '.github/workflows/release.yml
 function Test-NoQuarterEndSuperDate([string]$Text) { $Text -notmatch '(?i)28 days|after quarter[ -]end|quarter[ -]end.{0,40}\bdue\b|\bdue\b.{0,40}quarter[ -]end' }
 if (Test-NoQuarterEndSuperDate 'Superannuation guarantee for [quarter] is due 28 days after quarter end.') { throw 'Quarter-end super control failed.' }
 if (-not (Test-NoQuarterEndSuperDate 'Please confirm the date and amount of each super guarantee payment.')) { throw 'Quarter-end super negative control failed.' }
-if (-not (Test-NoQuarterEndSuperDate (Get-Content -LiteralPath (Join-Path $root 'examples/Accounting-hotstrings.ahk') -Raw))) {
-    throw 'examples/Accounting-hotstrings.ahk states a quarter-end super due date; superannuation guarantee is due within 7 business days of payday from 1 July 2026.'
+foreach ($hotstringRel in @('examples/Accounting-hotstrings.ahk', 'snippets/Fiscal-periods.ahk')) {
+    if (-not (Test-NoQuarterEndSuperDate (Get-Content -LiteralPath (Join-Path $root $hotstringRel) -Raw))) {
+        throw ($hotstringRel + ' states a quarter-end super due date; superannuation guarantee is due within 7 business days of payday from 1 July 2026.')
+    }
 }

@@ -86,13 +86,19 @@ function Test-TriggerFolders([string]$Root) {
     })
     if ($files.Count -eq 0) { throw 'Trigger check found no .ahk files under snippets or examples.' }
     $triggerCount = 0
+    $sources = @()
     foreach ($file in $files) {
         $source = Get-Content -LiteralPath $file.FullName -Raw -Encoding utf8
         $collisions = @(Find-TriggerCollisions $source)
         if ($collisions.Count -gt 0) { throw ($file.Name + ': ' + ($collisions -join '; ')) }
         $triggerCount += @(ConvertTo-Triggers $source).Count
+        $sources += $source
     }
     if ($triggerCount -eq 0) { throw 'Trigger check found no hotstrings in the .ahk files it scanned.' }
+    if ($sources.Count -gt 1) {
+        $cross = @(Find-TriggerCollisions ($sources -join "`n"))
+        if ($cross.Count -gt 0) { throw ('cross-file triggers: ' + ($cross -join '; ')) }
+    }
     [pscustomobject]@{ Files = $files.Count; Triggers = $triggerCount }
 }
 
@@ -116,6 +122,7 @@ Assert-TriggerCheckFails 'a #HotIf line' @{ 'hotif.ahk' = ":T:a::x`n#HotIf WinAc
 Assert-TriggerCheckFails 'a Hotstring() call' @{ 'call.ahk' = ":T:a::x`nHotstring(':T:b', 'y')" } 'Hotstring\(\) call'
 Assert-TriggerCheckFails 'a continuation section' @{ 'section.ahk' = ":T:a::x`n(`n:T:a::y`n)" } 'continuation section'
 Assert-TriggerCheckFails 'a block comment' @{ 'block.ahk' = ":T:a::x`n/*`n:T:a::y`n*/" } 'block comment'
+Assert-TriggerCheckFails 'a duplicate across files' @{ 'a.ahk' = ':T:dup::x'; 'b.ahk' = ':T:DUP::y' } 'duplicate abbreviation'
 
 $root = Split-Path -Parent $PSScriptRoot
 $result = Test-TriggerFolders $root
