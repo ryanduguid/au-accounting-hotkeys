@@ -1323,7 +1323,7 @@ TestPickerOwnsDialogs() {
 }
 
 ObservePickerDialog(action, title, response) {
-    seen := {Owner: 0, Allowed: ""}
+    seen := {Owner: 0, Allowed: "", Dialog: 0, Button: 0}
     timer := InspectPickerDialog.Bind(seen, title, response, A_TickCount + 3000)
     SetTimer(timer, 100)
     try seen.Result := action.Call()
@@ -1336,20 +1336,23 @@ InspectPickerDialog(seen, title, response, deadline) {
     if A_TickCount >= deadline {
         windows := []
         for window in WinGetList(selector)
-            windows.Push(WinGetTitle("ahk_id " window))
+            try windows.Push(WinGetTitle("ahk_id " window))
         FileAppend("FAIL: Could not inspect and dismiss the active test dialog: " title "`n", "**")
         FileAppend("Visible fixture windows: " JoinLines(windows, ", ") "`n", "**")
+        FileAppend(Format("Dialog found: {}, owner found: {}, button found: {}`n", !!seen.Dialog, !!seen.Owner, !!seen.Button), "**")
         ExitApp(1)
     }
     if dialog := WinExist(title " " selector) {
+        seen.Dialog := dialog
         if !WinActive("ahk_id " dialog) {
             WinActivate("ahk_id " dialog)
             return
         }
         seen.Owner := DllCall("GetWindow", "Ptr", dialog, "UInt", 4, "Ptr") ; GW_OWNER
         seen.Allowed := IsAllowedApplication([])
-        ; WM_COMMAND with IDOK or IDNO. The title and process both match the fixture dialog.
-        DllCall("PostMessageW", "Ptr", dialog, "UInt", 0x111, "UPtr", response, "Ptr", 0, "Int")
+        seen.Button := DllCall("GetDlgItem", "Ptr", dialog, "Int", response, "Ptr")
+        if seen.Button
+            DllCall("PostMessageW", "Ptr", seen.Button, "UInt", 0x00F5, "UPtr", 0, "Ptr", 0, "Int") ; BM_CLICK
     }
 }
 
