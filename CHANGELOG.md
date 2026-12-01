@@ -8,6 +8,7 @@ All notable changes to this repository are recorded here. The format follows [Ke
 
 - `examples/Accounting-hotstrings.ahk`: 6 example hotstrings, each beginning `zz`, that load in the picker when copied into `snippets.local`.
 - A README section of questions and answers on installing, trigger changes, accidental firing, privacy and removal.
+- `tests/bundled-snippets.expected.txt`: the text each of the 12 bundled snippets expands to for FY 2025-26 Q2, worked out by hand. The tests compare every expansion with it exactly and fail when a bundled snippet has no entry or an entry has no snippet.
 
 ### Changed
 

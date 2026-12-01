@@ -15,6 +15,7 @@ TestExpanded() {
     TestSnippetChoices()
     TestSnippetDateShifts()
     TestSnippetLoading()
+    TestBundledSnippetExpansions()
     TestLinkedSnippetFiles()
     TestSnippetLabelsAndRecovery()
     TestHotstringSnippets()
@@ -814,6 +815,27 @@ TestCatalogue() {
     AssertEqual(catalogue.Commands.Length, 78, "Built-ins and bundled snippets discovered")
     for draft in LoadSnippets([A_ScriptDir "\..\snippets"], context).Items
         AssertEqual(InStr(draft.Body, "[complete") > 0, true, "Bundled draft requires completion: " draft.Name)
+}
+
+; Each bundled snippet must expand to its entry in bundled-snippets.expected.txt, worked out by hand
+; for FY 2025-26 Q2, whose quarter and year straddle a calendar year. A snippet without an entry, or
+; an entry without a snippet, fails.
+TestBundledSnippetExpansions() {
+    context := {Year: 2026, Quarter: 2, HolidayState: "", Timestamp: "20251015000000"}
+    expected := Map()
+    sections := StrSplit("`n" NormaliseLineEndings(FileRead(A_ScriptDir "\bundled-snippets.expected.txt", "UTF-8")), "`n>>> ")
+    sections.RemoveAt(1)
+    for section in sections {
+        split := InStr(section, "`n")
+        expected[SubStr(section, 1, split - 1)] := RTrim(SubStr(section, split + 1), "`n")
+    }
+    drafts := LoadSnippets([A_ScriptDir "\..\snippets"], context)
+    AssertEqual(drafts.Errors.Length, 0, "Bundled snippets load for the expansion check")
+    AssertEqual(drafts.Items.Length, expected.Count, "Each bundled snippet has one expected expansion")
+    for draft in drafts.Items {
+        AssertEqual(expected.Has(draft.Name), true, "Expected expansion listed: " draft.Name)
+        AssertEqual(RTrim(NormaliseLineEndings(ExpandSnippet(draft.Body, context)), "`n"), expected[draft.Name], "Bundled snippet expansion: " draft.Name)
+    }
 }
 
 AssertComparisonRejects(actual, expected, description) {
