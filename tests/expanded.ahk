@@ -1296,10 +1296,13 @@ TestPickerOwnsDialogs() {
     fake := FakeClipboard()
     palette := NewTestPicker(fake)
     try {
+        palette.Show()
+        if !WinWaitActive("ahk_id " palette.Window.Hwnd, , 3)
+            throw Error("Synthetic dialog-test picker could not receive focus.")
         palette.LoadErrors := ["Fabricated snippet was excluded."]
         seen := ObservePickerDialog((*) => (palette.Show(), true), "Some snippets were excluded", 1)
         if !WinWaitActive("ahk_id " palette.Window.Hwnd, , 3)
-            throw Error("Synthetic dialog-test picker could not receive focus.")
+            throw Error("Synthetic dialog-test picker did not regain focus.")
         AssertEqual(seen.Owner, palette.Window.Hwnd, "Snippet warning is owned by the picker")
         AssertEqual(seen.Allowed, false, "Direct hotkeys suppressed inside the snippet warning")
 
@@ -1329,11 +1332,20 @@ ObservePickerDialog(action, title, response) {
 }
 
 InspectPickerDialog(seen, title, response, deadline) {
+    selector := "ahk_pid " ProcessExist()
     if A_TickCount >= deadline {
+        windows := []
+        for window in WinGetList(selector)
+            windows.Push(WinGetTitle("ahk_id " window))
         FileAppend("FAIL: Could not inspect and dismiss the active test dialog: " title "`n", "**")
+        FileAppend("Visible fixture windows: " JoinLines(windows, ", ") "`n", "**")
         ExitApp(1)
     }
-    if dialog := WinActive(title " ahk_pid " ProcessExist()) {
+    if dialog := WinExist(title " " selector) {
+        if !WinActive("ahk_id " dialog) {
+            WinActivate("ahk_id " dialog)
+            return
+        }
         seen.Owner := DllCall("GetWindow", "Ptr", dialog, "UInt", 4, "Ptr") ; GW_OWNER
         seen.Allowed := IsAllowedApplication([])
         ; WM_COMMAND with IDOK or IDNO. The title and process both match the fixture dialog.
