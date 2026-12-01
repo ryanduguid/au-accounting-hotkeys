@@ -1,0 +1,30 @@
+diff --git a/source/script.cpp b/source/script.cpp
+index a1c6aea..c3edb4d 100644
+--- a/source/script.cpp
++++ b/source/script.cpp
+@@ -1 +1 @@
+-﻿/*
++/*
+@@ -23,0 +24 @@ GNU General Public License for more details.
++#include "coverage_probe.h"
+@@ -1388,0 +1390,5 @@ void Script::TerminateApp(ExitReasons aExitReason, int aExitCode)
++	if (!CoverageProbe::Write())
++	{
++		fputs("AutoHotkey coverage could not write its trace.\n", stderr);
++		exit(EXIT_FAILURE);
++	}
+@@ -5135,0 +5142 @@ ResultType Script::AddLine(ActionTypeType aActionType, LPTSTR aArg[], int aArgc,
++	CoverageProbe::Register(*the_new_line);
+@@ -9737,0 +9745,2 @@ ResultType Line::ExecUntil(ExecUntilMode aMode, ResultToken *aResultToken, Line
++		if (line->mActionType != ACT_CASE && line->mActionType != ACT_WHILE && line->mActionType != ACT_UNTIL)
++			CoverageProbe::Hit(*line);
+diff --git a/source/script_expression.cpp b/source/script_expression.cpp
+index fe3705c..586d57f 100644
+--- a/source/script_expression.cpp
++++ b/source/script_expression.cpp
+@@ -44,0 +45 @@ GNU General Public License for more details.
++#include "coverage_probe.h"
+@@ -1549,0 +1551 @@ ResultType Line::ExpandSingleArg(int aArgIndex, ResultToken &aResultToken, LPTST
++	CoverageProbe::Hit(*this);
+@@ -2099,0 +2102 @@ ResultType Line::ExpandArgs(ResultToken *aResultTokens)
++	CoverageProbe::Hit(*this);
