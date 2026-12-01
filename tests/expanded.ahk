@@ -980,6 +980,7 @@ class FakeClipboard {
     Value := ""
     Output := ""
     Replacement := ""
+    Busy := false
     Approved := false
     Opened := 0
     OnConfirm := 0
@@ -990,6 +991,8 @@ class FakeClipboard {
     }
 
     WriteText(text) {
+        if this.Busy
+            throw Error("Clipboard is busy.")
         this.Writes += 1
         this.Output := text
         return this.Replacement = "" ? text : this.Replacement
@@ -1052,6 +1055,12 @@ TestPickerState() {
         ChooseCommand(palette, "DateISO")
         AssertEqual(fake.Reads, 0, "Searching and selecting do not read clipboard")
         AssertEqual(palette.CopyButton.Enabled, false, "Input needed before copying")
+        palette.Input.Value := "01/03/2024"
+        palette.InputChanged()
+        AssertEqual(palette.Output, "2024-03-01", "Edited input refreshes the preview")
+        palette.SelectRow(0)
+        AssertEqual(palette.Output, "2024-03-01", "An empty selection event preserves the preview")
+        AssertEqual(fake.Reads, 0, "Editing input does not read the clipboard")
         fake.Value := "29/02/2024"
         palette.LoadInput()
         AssertEqual(fake.Reads, 1, "Explicit load reads exactly once")
@@ -1065,6 +1074,12 @@ TestPickerState() {
         AssertEqual(palette.CopyResult(), false, "Copy reports a clipboard that lost the preview")
         AssertEqual(InStr(palette.Status.Text, "Copy not confirmed"), 1, "Lost copy is not reported as copied")
         fake.Replacement := ""
+        fake.Busy := true
+        AssertEqual(palette.CopyResult(), false, "A busy clipboard rejects the copy")
+        AssertEqual(palette.Status.Text, "Copy failed: Clipboard is busy.", "A busy clipboard reports the error")
+        AssertEqual(palette.Output, "2024-02-29", "Copy failure preserves the reviewed preview")
+        fake.Busy := false
+        AssertEqual(palette.CopyResult(), true, "The same preview can be copied after a failure")
         ChooseCommand(palette, "TrimLines")
         fake.Value := "alpha`r`nbeta"
         palette.LoadInput()
@@ -1458,6 +1473,8 @@ TestExcelValues() {
         ['=-(LEN(")"))', "negate", '=LEN(")")'],
         ["=-('Sheet (2)'!A1)", "negate", "='Sheet (2)'!A1"],
         ["=-(Sales[Amount (AUD)])", "negate", "=Sales[Amount (AUD)]"],
+        ["=-(Sales[[#Data],[Net (AUD)]])", "negate", "=Sales[[#Data],[Net (AUD)]]"],
+        ["=-(Sales[Net '] (AUD)])", "negate", "=Sales[Net '] (AUD)]"],
         ["=SUM(B2:B9)", "divide", "=(SUM(B2:B9))/1000"],
         ["=(SUM(B2:B9))*1000", "divide", "=SUM(B2:B9)"],
         ["=(SUM(B2:B9))/1000", "multiply", "=SUM(B2:B9)"],
