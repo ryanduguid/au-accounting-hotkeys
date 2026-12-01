@@ -3,6 +3,7 @@
 #Include %A_ScriptDir%\..\accounting-hotkeys.ahk
 #Include %A_ScriptDir%\expanded.ahk
 #Include %A_ScriptDir%\fuzz.ahk
+#Include %A_ScriptDir%\hosted-desktop.ahk
 #SingleInstance Off
 
 checks := 0
@@ -60,6 +61,7 @@ try {
         TestPickerManualLimits()
         TestPickerTargetBoundary()
         TestPrecedentPanel()
+        TestHostedDesktopFixtures()
     }
     FileAppend("PASS: " checks " checks`n", "*")
     ExitApp(0)

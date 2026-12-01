@@ -96,16 +96,25 @@ TestStartupSettings() {
     AssertEqual(IsAllowedApplication(["au-hotkeys-no-such-application.exe"]), false, "Application scope rejects a non-matching foreground process")
 }
 
-RunStartupFixture(command) {
+RunStartupFixture(command, observe := 0) {
     pid := 0, timedOut := false
     StopChild() {
         timedOut := true
         if pid
             try ProcessClose(pid)
     }
+    ObserveChild() {
+        if pid
+            observe.Call(pid)
+    }
     SetTimer(StopChild, -8000)
+    if IsObject(observe)
+        SetTimer(ObserveChild, 50)
     try status := RunWait(command, , "Hide", &pid)
-    finally SetTimer(StopChild, 0)
+    finally {
+        SetTimer(ObserveChild, 0)
+        SetTimer(StopChild, 0)
+    }
     if timedOut
         throw Error("The startup fixture exceeded 8 seconds.")
     return status
@@ -1154,6 +1163,12 @@ TestPickerState() {
         AssertEqual(palette.Output, "2024-03-01", "Edited input refreshes the preview")
         palette.SelectRow(0)
         AssertEqual(palette.Output, "2024-03-01", "An empty selection event preserves the preview")
+        palette.Search.Value := "no matching fixture command"
+        palette.RefreshList()
+        palette.RefreshPreview()
+        AssertEqual(palette.SelectedId, "", "No result clears the selected command")
+        AssertEqual(palette.CopyButton.Enabled, false, "Refreshing without a selection keeps Copy off")
+        ChooseCommand(palette, "DateISO")
         AssertEqual(fake.Reads, 0, "Editing input does not read the clipboard")
         fake.Value := "29/02/2024"
         palette.LoadInput()
@@ -1695,6 +1710,7 @@ TestExcelValues() {
     AssertEqual(FakeCellAt(sheet, 41, 2).Formula2, "", "Refused small paste writes nothing outside selection")
     AssertValueError(() => commands["ExcelPasteFormulas"].Call(FakeBlock(sheet, 1048576, 1, 2, 2, 1048576, 16384)), "Row sheet-edge paste refused", "Copied block goes past the edge of the sheet.")
     AssertValueError(() => commands["ExcelPasteFormulas"].Call(FakeBlock(sheet, 1, 16384, 2, 2, 1048576, 16384)), "Column sheet-edge paste refused", "Copied block goes past the edge of the sheet.")
+    AssertEqual(SheetBoundsExceeded({}, {Rows: 2, Columns: 2}), false, "Unavailable dimensions defer bounds checking to the worksheet")
     FakeCellAt(sheet, 51, 2).HasArray := true
     AssertValueError(() => commands["ExcelPasteFormulas"].Call(FakeBlock(sheet, 50, 1, 2, 2)), "Paste over legacy array refused", "Cannot paste over a legacy array formula.")
     AssertEqual(FakeCellAt(sheet, 50, 1).Formula2, "", "Refused array paste writes no earlier cell")
