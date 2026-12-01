@@ -3,7 +3,8 @@
 
 param(
     [Parameter(Mandatory)][string]$RuntimeSource,
-    [Parameter(Mandatory)][string]$OutputPath
+    [Parameter(Mandatory)][string]$OutputPath,
+    [switch]$UI
 )
 
 $ErrorActionPreference = 'Stop'
@@ -32,7 +33,7 @@ New-Item -ItemType Directory -Path $traceDirectory | Out-Null
 $previousDirectory = $env:AHK_COVERAGE_DIR
 try {
     $env:AHK_COVERAGE_DIR = $traceDirectory
-    & (Join-Path $PSScriptRoot 'run.ps1') -AutoHotkey (Join-Path $runtime 'bin/AutoHotkey64.exe')
+    & (Join-Path $PSScriptRoot 'run.ps1') -AutoHotkey (Join-Path $runtime 'bin/AutoHotkey64.exe') -UI:$UI
     if ($LASTEXITCODE -ne 0) { throw 'The measured AutoHotkey tests failed.' }
 } finally {
     $env:AHK_COVERAGE_DIR = $previousDirectory
