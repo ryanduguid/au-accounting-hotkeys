@@ -253,6 +253,7 @@ TestSnippetSearch() {
     ranked := FilterCommands([near, nearest], "reconcilation")
     AssertEqual(ranked.Length, 2, "Both close words found")
     AssertEqual(ranked[1].Id, "Snippet:single-note", "Closest match listed first")
+    AssertEqual(TypoDistance("reconcil", ["reconsil", "Reconciliation"], 1, Map()), 0, "An exact prefix beats an earlier close match")
     fake := FakeClipboard()
     palette := NewTestPicker(fake, catalogue)
     try {
@@ -645,6 +646,8 @@ TestSnippetLimits() {
     DirCreate(directory)
     created := []
     try {
+        loaded := LoadSnippets([directory], context)
+        AssertEqual(loaded.Items.Length + loaded.Errors.Length, 0, "An empty snippet directory is ignored")
         Loop 17 {
             path := directory "\" Format("{:03}", A_Index) ".txt"
             FileAppend(RepeatText("a", 16384), path, "UTF-8-RAW")
@@ -1778,9 +1781,11 @@ TestPrecedentTrace() {
     fallbackTarget.Worksheet.Parent.DefineProp("Windows", {Call: (this, i) => {Hwnd: 33333}})
     AssertEqual(PrecedentPanel.TargetWindow(fallbackTarget, 11111), 33333, "Stay falls back to target workbook window when ActiveWindow unavailable")
     AssertEqual(PrecedentPanel.TargetWindow({}, 11111), 11111, "Stay falls back to starting window when target window unavailable")
+    start := FakeTraceStart()
     seenWindow := {ClearedBeforeDestroy: false}
     PrecedentPanel.Window := {Destroy: (*) => (seenWindow.ClearedBeforeDestroy := PrecedentPanel.Window = 0)}
-    PrecedentPanel.Close()
+    PrecedentPanel.Return(start, 0)
+    AssertEqual(start.Application.Log[1], "goto Calc!D1", "Return goes back to the starting cell")
     AssertEqual(seenWindow.ClearedBeforeDestroy, true, "Close clears Window before calling Destroy")
 }
 
