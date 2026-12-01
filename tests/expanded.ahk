@@ -1000,6 +1000,10 @@ TestLinkedSnippetFiles() {
     directory := A_Temp "\au-hotkeys-linked-" ProcessExist()
     target := A_Temp "\au-hotkeys-link-target-" ProcessExist() ".txt"
     link := directory "\linked.txt"
+    folderTarget := directory "\external"
+    folderLink := directory "\snippets.local"
+    if FileExist(directory) || FileExist(target)
+        throw Error("Linked snippet fixture path already exists.")
     DirCreate(directory)
     try {
         FileAppend("outside the snippet folder", target, "UTF-8")
@@ -1018,7 +1022,27 @@ TestLinkedSnippetFiles() {
         AssertEqual(loaded.Errors.Length, 1, "Linked snippet file reported")
         AssertEqual(loaded.Errors[1], "linked: Linked snippet files are not loaded.", "Linked snippet file refusal named")
         AssertEqual(ReadUtf8Snippet(target), "outside the snippet folder", "The target itself still reads")
+
+        DirCreate(folderTarget)
+        FileCopy(target, folderTarget "\ledger.txt")
+        ; A directory link adds SYMBOLIC_LINK_FLAG_DIRECTORY to the flag used above.
+        if !DllCall("CreateSymbolicLinkW", "Str", folderLink, "Str", folderTarget, "UInt", 3, "UChar")
+            throw Error("Could not create the fixture directory link: " A_LastError ".")
+        settings := SettingsWith([])
+        linked := LoadSnippets([folderLink], {Year: settings.Year, Quarter: settings.Quarter, Timestamp: "20240229000000"})
+        AssertEqual(linked.Items.Length, 0, "Linked snippet folder is excluded")
+        AssertEqual(JoinLines(linked.Errors), "Linked snippet directories are not loaded.", "Linked snippet folder is reported")
+        AssertValueError(() => AddHotstringSnippet(directory, "ledger", "Shawshank ledger", settings), "Adding through a linked folder is refused", "Linked snippet folders and files are not changed.")
+        AssertEqual(FileExist(folderTarget "\Added.ahk"), "", "Linked folder target receives no write")
     } finally {
+        if DirExist(folderLink)
+            DirDelete(folderLink)
+        if FileExist(folderTarget "\Added.ahk")
+            FileDelete(folderTarget "\Added.ahk")
+        if FileExist(folderTarget "\ledger.txt")
+            FileDelete(folderTarget "\ledger.txt")
+        if DirExist(folderTarget)
+            DirDelete(folderTarget)
         if FileExist(link)
             FileDelete(link)
         if FileExist(target)
@@ -1271,34 +1295,64 @@ TestPickerKeyboard() {
 TestPickerOwnsDialogs() {
     fake := FakeClipboard()
     palette := NewTestPicker(fake)
-    seen := {Owner: 0, Allowed: ""}
-    palette.Confirm := ConfirmWithInspectedDialog.Bind(seen)
     try {
         palette.Show()
         if !WinWaitActive("ahk_id " palette.Window.Hwnd, , 3)
             throw Error("Synthetic dialog-test picker could not receive focus.")
+        palette.LoadErrors := ["Fabricated snippet was excluded."]
+        seen := ObservePickerDialog((*) => (palette.Show(), true), "Some snippets were excluded", (dialog) => WinClose("ahk_id " dialog))
+        if !WinWaitActive("ahk_id " palette.Window.Hwnd, , 3)
+            throw Error("Synthetic dialog-test picker did not regain focus.")
+        AssertEqual(seen.Owner, palette.Window.Hwnd, "Snippet warning is owned by the picker")
+        AssertEqual(seen.Allowed, false, "Direct hotkeys suppressed inside the snippet warning")
+
+        add := palette.OpenAddSnippet()
+        try AssertEqual(DllCall("IsWindowVisible", "Ptr", add.Dialog.Hwnd, "Int") != 0, true, "Add snippet dialog is visible by default")
+        finally add.Dialog.Destroy()
+
         ChooseCommand(palette, "TrimText")
         palette.Input.Value := "=1+1"
         palette.RefreshPreview()
-        copied := palette.CopyResult()
+        palette.Confirm := ConfirmFormulaCopy
+        ; WM_COMMAND with IDNO declines the formula confirmation.
+        decline := (dialog) => PostMessage(0x111, 7, 0, , dialog)
+        seen := ObservePickerDialog(ObjBindMethod(palette, "CopyResult"), "Check spreadsheet text", decline)
         AssertEqual(seen.Owner, palette.Window.Hwnd, "Formula confirmation is owned by the picker")
         AssertEqual(seen.Allowed, false, "Direct hotkeys suppressed inside picker dialogs")
-        AssertEqual(copied, false, "Declined confirmation refuses copy")
+        AssertEqual(seen.Result, false, "Declined confirmation refuses copy")
         AssertEqual(fake.Writes, 0, "Declined confirmation does not write")
     } finally palette.Close()
 }
 
-ConfirmWithInspectedDialog(seen) {
-    SetTimer(InspectActiveDialog.Bind(seen), -300)
-    return MsgBox("Fabricated confirmation", "AU hotkeys: dialog test", "YesNo T3") = "Yes"
+ObservePickerDialog(action, title, dismiss) {
+    seen := {Owner: 0, Allowed: "", Dialog: 0}
+    timer := InspectPickerDialog.Bind(seen, title, dismiss, A_TickCount + 3000)
+    SetTimer(timer, 100)
+    try seen.Result := action.Call()
+    finally SetTimer(timer, 0)
+    return seen
 }
 
-InspectActiveDialog(seen) {
-    dialog := WinActive("AU hotkeys: dialog test")
-    if dialog {
+InspectPickerDialog(seen, title, dismiss, deadline) {
+    selector := "ahk_pid " ProcessExist()
+    if A_TickCount >= deadline {
+        windows := []
+        for window in WinGetList(selector)
+            try windows.Push(WinGetTitle("ahk_id " window))
+        FileAppend("FAIL: Could not inspect and dismiss the active test dialog: " title "`n", "**")
+        FileAppend("Visible fixture windows: " JoinLines(windows, ", ") "`n", "**")
+        FileAppend(Format("Dialog found: {}, owner found: {}`n", !!seen.Dialog, !!seen.Owner), "**")
+        ExitApp(1)
+    }
+    if dialog := WinExist(title " " selector) {
+        seen.Dialog := dialog
+        if !WinActive("ahk_id " dialog) {
+            WinActivate("ahk_id " dialog)
+            return
+        }
         seen.Owner := DllCall("GetWindow", "Ptr", dialog, "UInt", 4, "Ptr") ; GW_OWNER
         seen.Allowed := IsAllowedApplication([])
-        PostMessage(0x111, 7, 0, , dialog) ; WM_COMMAND IDNO declines the confirmation.
+        dismiss.Call(dialog)
     }
 }
 
@@ -1856,4 +1910,22 @@ TestPrecedentPanel() {
         Sleep(100)
         AssertEqual(steps[-1] ";" WinExist("ahk_id " window), "goto Inputs!B2;0", "An edited formula closes the panel instead of following the old list")
     } finally PrecedentPanel.Close(), ToolTip()
+
+    start.Formula := "=Inputs!B2+A1"
+    start.Arrows := [[targets[1], 0], [targets[2]]]
+    origin := Gui(, "AU hotkeys: fabricated workbook window")
+    try {
+        origin.Show()
+        if !WinWaitActive("ahk_id " origin.Hwnd, , 3)
+            throw Error("Synthetic workbook window could not receive focus.")
+        AssertEqual(ShowPrecedentPanel(start), "2 precedents`n1 reference not listed: Excel cannot go to a closed workbook or a hidden sheet.", "Excel command reports shown and skipped precedents")
+        AssertEqual(steps[-1], "goto Inputs!B2", "Excel command selects the first reachable precedent")
+        panel := PrecedentPanel.Window.Hwnd
+        if !WinWaitActive("ahk_id " panel, , 3)
+            throw Error("Precedent panel could not receive focus.")
+        ControlSend("{Escape}", PrecedentPanel.List)
+        AssertEqual(WinWaitActive("ahk_id " origin.Hwnd, , 3), origin.Hwnd, "Leaving the panel reactivates the workbook window")
+        AssertEqual(steps[-1], "goto Calc!D1", "Leaving the panel goes back to the starting cell")
+        AssertEqual(WinExist("ahk_id " panel), 0, "Excel command panel is closed")
+    } finally PrecedentPanel.Close(), origin.Destroy()
 }
