@@ -1300,7 +1300,7 @@ TestPickerOwnsDialogs() {
         if !WinWaitActive("ahk_id " palette.Window.Hwnd, , 3)
             throw Error("Synthetic dialog-test picker could not receive focus.")
         palette.LoadErrors := ["Fabricated snippet was excluded."]
-        seen := ObservePickerDialog((*) => (palette.Show(), true), "Some snippets were excluded", 1)
+        seen := ObservePickerDialog((*) => (palette.Show(), true), "Some snippets were excluded", (dialog) => WinClose("ahk_id " dialog))
         if !WinWaitActive("ahk_id " palette.Window.Hwnd, , 3)
             throw Error("Synthetic dialog-test picker did not regain focus.")
         AssertEqual(seen.Owner, palette.Window.Hwnd, "Snippet warning is owned by the picker")
@@ -1314,7 +1314,9 @@ TestPickerOwnsDialogs() {
         palette.Input.Value := "=1+1"
         palette.RefreshPreview()
         palette.Confirm := ConfirmFormulaCopy
-        seen := ObservePickerDialog(ObjBindMethod(palette, "CopyResult"), "Check spreadsheet text", 7)
+        ; WM_COMMAND with IDNO declines the formula confirmation.
+        decline := (dialog) => PostMessage(0x111, 7, 0, , dialog)
+        seen := ObservePickerDialog(ObjBindMethod(palette, "CopyResult"), "Check spreadsheet text", decline)
         AssertEqual(seen.Owner, palette.Window.Hwnd, "Formula confirmation is owned by the picker")
         AssertEqual(seen.Allowed, false, "Direct hotkeys suppressed inside picker dialogs")
         AssertEqual(seen.Result, false, "Declined confirmation refuses copy")
@@ -1322,16 +1324,16 @@ TestPickerOwnsDialogs() {
     } finally palette.Close()
 }
 
-ObservePickerDialog(action, title, response) {
-    seen := {Owner: 0, Allowed: "", Dialog: 0, Button: 0}
-    timer := InspectPickerDialog.Bind(seen, title, response, A_TickCount + 3000)
+ObservePickerDialog(action, title, dismiss) {
+    seen := {Owner: 0, Allowed: "", Dialog: 0}
+    timer := InspectPickerDialog.Bind(seen, title, dismiss, A_TickCount + 3000)
     SetTimer(timer, 100)
     try seen.Result := action.Call()
     finally SetTimer(timer, 0)
     return seen
 }
 
-InspectPickerDialog(seen, title, response, deadline) {
+InspectPickerDialog(seen, title, dismiss, deadline) {
     selector := "ahk_pid " ProcessExist()
     if A_TickCount >= deadline {
         windows := []
@@ -1339,7 +1341,7 @@ InspectPickerDialog(seen, title, response, deadline) {
             try windows.Push(WinGetTitle("ahk_id " window))
         FileAppend("FAIL: Could not inspect and dismiss the active test dialog: " title "`n", "**")
         FileAppend("Visible fixture windows: " JoinLines(windows, ", ") "`n", "**")
-        FileAppend(Format("Dialog found: {}, owner found: {}, button found: {}`n", !!seen.Dialog, !!seen.Owner, !!seen.Button), "**")
+        FileAppend(Format("Dialog found: {}, owner found: {}`n", !!seen.Dialog, !!seen.Owner), "**")
         ExitApp(1)
     }
     if dialog := WinExist(title " " selector) {
@@ -1350,9 +1352,7 @@ InspectPickerDialog(seen, title, response, deadline) {
         }
         seen.Owner := DllCall("GetWindow", "Ptr", dialog, "UInt", 4, "Ptr") ; GW_OWNER
         seen.Allowed := IsAllowedApplication([])
-        seen.Button := DllCall("GetDlgItem", "Ptr", dialog, "Int", response, "Ptr")
-        if seen.Button
-            DllCall("PostMessageW", "Ptr", seen.Button, "UInt", 0x00F5, "UPtr", 0, "Ptr", 0, "Int") ; BM_CLICK
+        dismiss.Call(dialog)
     }
 }
 
