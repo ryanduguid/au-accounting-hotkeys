@@ -423,17 +423,17 @@ CentreAcrossSelection(range) {
 }
 
 ; The active workbook window's own object (OBJID_NATIVEOM), so no other Excel instance is touched.
-ActiveExcelSelection() {
-    grid := ControlGetHwnd("EXCEL71", "A")
+ActiveExcelSelection(findControl := ControlGetHwnd, call := DllCall, getType := ComObjType) {
+    grid := findControl("EXCEL71", "A")
     iid := Buffer(16)
-    DllCall("ole32\CLSIDFromString", "Str", "{00020400-0000-0000-C000-000000000046}", "Ptr", iid, "HRESULT")
-    DllCall("oleacc\AccessibleObjectFromWindow", "Ptr", grid, "UInt", 0xFFFFFFF0, "Ptr", iid, "Ptr*", &window := 0, "HRESULT")
-    return SelectedRange(ComObjFromPtr(window).Selection)
+    call("ole32\CLSIDFromString", "Str", "{00020400-0000-0000-C000-000000000046}", "Ptr", iid, "HRESULT")
+    call("oleacc\AccessibleObjectFromWindow", "Ptr", grid, "UInt", 0xFFFFFFF0, "Ptr", iid, "Ptr*", &window := 0, "HRESULT")
+    return SelectedRange(ComObjFromPtr(window).Selection, getType)
 }
 
 ; RangeSelection would return the last cells selected even whilst a chart or shape is selected.
-SelectedRange(selection) {
-    if ComObjType(selection, "Name") != "Range"
+SelectedRange(selection, getType := ComObjType) {
+    if getType(selection, "Name") != "Range"
         throw ValueError("Select cells first; a chart or shape is selected.")
     return selection
 }

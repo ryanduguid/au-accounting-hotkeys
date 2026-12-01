@@ -87,10 +87,10 @@ SettingDefaults() {
 
 ; IniRead returns the first match and falls back to the default for a missing name, so a
 ; misspelt or repeated section or setting would otherwise change the period or scope silently.
-CheckSettingNames(path, defaults) {
+CheckSettingNames(path, defaults, read := IniRead) {
     sections := Map()
     sections.CaseSense := "Off"
-    for section in StrSplit(IniRead(path, , , ""), "`n", "`r") {
+    for section in StrSplit(read(path, , , ""), "`n", "`r") {
         if section = ""
             continue
         if !defaults.Has(section)
@@ -100,7 +100,7 @@ CheckSettingNames(path, defaults) {
         sections[section] := true
         names := Map()
         names.CaseSense := "Off"
-        for line in StrSplit(IniRead(path, section, , ""), "`n", "`r") {
+        for line in StrSplit(read(path, section, , ""), "`n", "`r") {
             if Trim(line) = ""
                 continue
             if !InStr(line, "=")

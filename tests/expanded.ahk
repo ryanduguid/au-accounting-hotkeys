@@ -26,6 +26,8 @@ TestExpanded() {
     TestPickerHolidayState()
     TestPickerCheckedABN()
     TestAddSnippet()
+    TestAddSnippetFailures()
+    TestExcelSelection()
     TestExcelFormatting()
     TestExcelValues()
     TestExcelLayout()
@@ -46,6 +48,9 @@ TestExpanded() {
     AssertValueError(() => SettingsText("[Period]`nFinancialYearEnding=2026`n[Scope]`nApplications=`n[Period]`nFinancialYearEnding=2027`n"), "Repeated section rejected", "Repeated settings section: [Period]")
     AssertValueError(() => SettingsWith([["Hotkeys", "Pickre", "^!Space"]]), "Misspelt hotkey command rejected", "Unknown Hotkeys setting: Pickre")
     AssertEqual(SettingsText("[Period]`nFinancialYearEnding=2027`n").Year, 2027, "Partial settings file keeps defaults")
+    AssertEqual(SettingsText("[]`nApplications=`n[Period]`nFinancialYearEnding=2027`n").Year, 2027, "An empty section name does not hide the next section")
+    readIni := (_, section := "", *) => section = "" ? "Period" : " `t`nQuarter=4`nQuarter=3"
+    AssertValueError(() => CheckSettingNames("", SettingDefaults(), readIni), "Validation continues past a blank setting line", "Repeated Period setting: Quarter")
     for section, values in SettingDefaults()
         for name, value in values
             AssertEqual(IniRead(A_ScriptDir "\..\config.example.ini", section, name, "(missing)"), value, "Distributed default " section " " name)
@@ -1559,6 +1564,74 @@ TestAddSnippet() {
         DirDelete(root, true)
     }
 }
+TestAddSnippetFailures() {
+    root := A_Temp "\au-hotkeys-add-fault-" ProcessExist()
+    directory := root "\snippets.local", path := directory "\Added.ahk"
+    if FileExist(root)
+        throw Error("The add-snippet fixture path already exists.")
+    settings := SettingsWith([])
+    DirCreate(directory)
+    original := ":T:old::Earlier entry`n/*`n"
+    OpenSnippet(file, mode) {
+        if mode = "rw"
+            throw Error("Fixture refused the rewrite.")
+        return FileOpen(file, mode)
+    }
+    try {
+        FileAppend(original, path, "UTF-8-RAW")
+        for items in [[], [{Name: "different", Body: "Text"}], [{Name: "lost", Body: "Changed text"}]] {
+            parse := ((fixtureItems, *) => {Items: fixtureItems}).Bind(items)
+            AssertValueError(() => AddHotstringSnippet(root, "lost", "Text", settings, parse),
+                "An inexact round trip is refused", "This text cannot be stored exactly in Added.ahk.")
+            AssertEqual(FileRead(path, "UTF-8"), original, "An inexact round trip leaves the file intact")
+        }
+        AssertValueError(() => AddHotstringSnippet(root, "lost", "Text", settings, , OpenSnippet),
+            "Failed rollback is reported", "Added.ahk keeps the new last line, which could not be removed (Fixture refused the rewrite.). Remove it by hand: the picker would no longer load lost.")
+        AssertEqual(FileRead(path, "UTF-8"), original ":T:lost::Text`n", "Failed rollback leaves the reported last line")
+    } finally {
+        if FileExist(path)
+            FileDelete(path)
+        DirDelete(directory)
+        DirDelete(root)
+    }
+}
+
+TestExcelSelection() {
+    selection := {Address: "$A$1"}
+    worksheet := ComValue(9, {Selection: selection}) ; IDispatch for the in-process fixture.
+    grid := 42
+    FindGrid(control, title) {
+        AssertEqual(control, "EXCEL71", "Looks for the Excel worksheet control")
+        AssertEqual(title, "A", "Looks in the active window")
+        return grid
+    }
+    ReadWindow(operation, args*) {
+        if operation = "ole32\CLSIDFromString"
+            return DllCall(operation, args*)
+        AssertEqual(operation, "oleacc\AccessibleObjectFromWindow", "Reads the worksheet object")
+        AssertEqual(args[2], grid, "Reads the resolved worksheet handle")
+        AssertEqual(args[4], 0xFFFFFFF0, "Requests OBJID_NATIVEOM")
+        guid := Buffer(78)
+        DllCall("ole32\StringFromGUID2", "Ptr", args[6], "Ptr", guid, "Int", 39, "Int")
+        AssertEqual(StrGet(guid, "UTF-16"), "{00020400-0000-0000-C000-000000000046}", "Requests IDispatch")
+        AssertEqual(args[9], "HRESULT", "Raises an error on native acquisition failure")
+        pointer := ComObjValue(worksheet)
+        output := args[8]
+        ; AccessibleObjectFromWindow hands ownership of one reference to the caller.
+        ObjAddRef(pointer)
+        %output% := pointer
+        return 0
+    }
+    RangeType(candidate, field) {
+        AssertEqual(candidate = selection, true, "Checks the selected object returned by the worksheet")
+        AssertEqual(field, "Name", "Checks the COM type name")
+        return "Range"
+    }
+    AssertEqual(ActiveExcelSelection(FindGrid, ReadWindow, RangeType) = selection, true, "A Range is returned unchanged")
+    AssertValueError(() => ActiveExcelSelection(FindGrid, ReadWindow), "The native type check refuses a non-Range object",
+        "Select cells first; a chart or shape is selected.")
+}
+
 ; Excel formatting runs against stand-ins for a Range; a desktop run in Excel is still needed.
 TestExcelFormatting() {
     commands := ExcelCommands()

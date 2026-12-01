@@ -355,7 +355,7 @@ LoadSnippets(directories, context) {
             result.Errors.Push("A snippet directory exceeds 100 snippet files and was excluded.")
             continue
         }
-        for path in StrSplit(RTrim(Sort(paths), "`r`n"), "`n", "`r") {
+        for path in StrSplit(Sort(paths), "`n", "`r") {
             if path = ""
                 continue
             attempts += 1
