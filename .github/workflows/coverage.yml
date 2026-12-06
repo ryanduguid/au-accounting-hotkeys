@@ -27,6 +27,10 @@ jobs:
           ref: refs/tags/v2.0.33
           path: .tools/autohotkey-coverage
           persist-credentials: false
+      # tests/run.ps1 builds and runs the Rust trigger check.
+      - name: Install the trigger check's pinned toolchain
+        working-directory: tools/check-triggers
+        run: rustup toolchain install
       - name: Build the pinned interpreter and measure the native tests
         shell: pwsh
         run: ./tests/coverage.ps1 -RuntimeSource .tools/autohotkey-coverage -OutputPath "$env:RUNNER_TEMP/coverage-hotkeys.lcov" -UI

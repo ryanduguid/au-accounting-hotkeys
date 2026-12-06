@@ -39,6 +39,14 @@ jobs:
           $actual = (Get-FileHash '.tools/AutoHotkey.zip' -Algorithm SHA256).Hash.ToLowerInvariant()
           if ($actual -cne $expected) { throw 'AutoHotkey archive checksum mismatch.' }
           Expand-Archive -LiteralPath '.tools/AutoHotkey.zip' -DestinationPath '.tools/AutoHotkey'
+      - name: Build the trigger check with its pinned toolchain
+        shell: pwsh
+        working-directory: tools/check-triggers
+        run: |
+          rustup toolchain install
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cargo build --locked --release
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Check helpers, settings, snippets and picker boundaries
         shell: pwsh
         run: |
