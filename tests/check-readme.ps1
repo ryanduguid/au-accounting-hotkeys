@@ -20,6 +20,19 @@ if ($names.Count -eq 0) { throw ('README.md does not name ' + $expected + '.') }
 $wrong = @($names | Where-Object { $_ -cne $expected } | Sort-Object -Unique)
 if ($wrong.Count -gt 0) { throw ('README.md names ' + ($wrong -join ', ') + '; CITATION.cff declares ' + $expected + '.') }
 
+# The Start steps must link the release that holds that zip: a moving 'latest' link would pair the
+# next release's page with this version's file names.
+if ($readme -notmatch '(?ms)^## Start\r?\n(.*?)(?=^## )') { throw 'README.md has no Start section.' }
+$start = $Matches[1]
+$releaseUrl = 'https://github.com/ryanduguid/au-accounting-hotkeys/releases/'
+$links = @([regex]::Matches($start, [regex]::Escape($releaseUrl) + '[^\s)]*') | ForEach-Object Value | Sort-Object -Unique)
+if ($links.Count -ne 1 -or $links[0] -cne ($releaseUrl + 'tag/v' + $version)) {
+    throw ('README.md Start links ' + ($links -join ', ') + '; CITATION.cff declares ' + $releaseUrl + 'tag/v' + $version + '.')
+}
+foreach ($asset in @($expected, 'SHA256SUMS')) {
+    if (-not $start.Contains($asset)) { throw ('README.md Start does not name ' + $asset + '.') }
+}
+
 # docs/security.md's 'Verify a download' commands must verify that same release, from this
 # repository's release workflow, so they can be pasted as they stand.
 $security = Get-Content -LiteralPath (Join-Path $root 'docs/security.md') -Raw
