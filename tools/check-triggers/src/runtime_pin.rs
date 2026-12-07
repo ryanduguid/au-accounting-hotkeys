@@ -40,24 +40,43 @@ fn parse_digits(part: &str) -> Option<u64> {
     part.parse().ok()
 }
 
+fn consume_version(text: &str) -> Option<(&str, &str)> {
+    let bytes = text.as_bytes();
+    let mut end = 0;
+    for part in 0..3 {
+        let start = end;
+        while end < bytes.len() && bytes[end].is_ascii_digit() {
+            end += 1;
+        }
+        if end == start {
+            return None;
+        }
+        if part < 2 {
+            if bytes.get(end) != Some(&b'.') {
+                return None;
+            }
+            end += 1;
+        }
+    }
+    Some((&text[..end], &text[end..]))
+}
+
 fn extract_pins(check_yml: &str) -> Vec<(String, String)> {
     let mut found = Vec::new();
     let mut cursor = 0;
     while let Some(rel) = check_yml[cursor..].find(DOWNLOAD_PREFIX) {
         let tag_start = cursor + rel + DOWNLOAD_PREFIX.len();
-        let Some(mid) = check_yml[tag_start..].find(FILE_PREFIX) else {
-            break;
-        };
-        let tag_ver = &check_yml[tag_start..tag_start + mid];
-        let file_start = tag_start + mid + FILE_PREFIX.len();
-        let Some(end) = check_yml[file_start..].find(FILE_SUFFIX) else {
-            break;
-        };
-        let file_ver = &check_yml[file_start..file_start + end];
-        if parse_version(tag_ver).is_some() && parse_version(file_ver).is_some() {
+        if let Some((tag_ver, after_tag)) = consume_version(&check_yml[tag_start..])
+            && let Some(after_prefix) = after_tag.strip_prefix(FILE_PREFIX)
+            && let Some((file_ver, after_file)) = consume_version(after_prefix)
+            && after_file.starts_with(FILE_SUFFIX)
+        {
             found.push((tag_ver.to_owned(), file_ver.to_owned()));
+            cursor =
+                tag_start + tag_ver.len() + FILE_PREFIX.len() + file_ver.len() + FILE_SUFFIX.len();
+        } else {
+            cursor = tag_start;
         }
-        cursor = file_start + end + FILE_SUFFIX.len();
     }
     found
 }
@@ -182,6 +201,32 @@ mod tests {
         let non_semver = fixture("releases/download/v2.0-beta/AutoHotkey_2.0-beta.zip", "");
         assert!(run(&non_semver, &["2.0.33"]).is_err());
         fs::remove_dir_all(&non_semver).unwrap();
+
+        // Intervening path segment between tag and AutoHotkey zip must not match.
+        let intervening = fixture(
+            "releases/download/v2.0.33/extra/AutoHotkey_2.0.33.zip",
+            "checksum-verified AutoHotkey 2.0.33 runtimes",
+        );
+        assert!(run(&intervening, &["2.0.33"]).is_err());
+        fs::remove_dir_all(&intervening).unwrap();
+
+        // Unrelated release URL before the AutoHotkey pin must not shadow or break it.
+        let preceding_tool = fixture(
+            "https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_windows_amd64.zip\n\
+             https://github.com/AutoHotkey/AutoHotkey/releases/download/v2.0.33/AutoHotkey_2.0.33.zip\n\
+             https://github.com/koalaman/shellcheck/releases/download/v0.11.0/shellcheck-v0.11.0.zip",
+            "checksum-verified AutoHotkey 2.0.33 runtimes",
+        );
+        assert_eq!(
+            run(&preceding_tool, &["2.0.33"]),
+            Ok("AutoHotkey pin 2.0.33 matches winget's latest v2 release, 2.0.33.".into())
+        );
+        fs::remove_dir_all(&preceding_tool).unwrap();
+
+        // Non-digit after releases/download/v must not panic or match.
+        let non_digit = fixture("releases/download/vabc/AutoHotkey_2.0.33.zip", "");
+        assert!(run(&non_digit, &["2.0.33"]).is_err());
+        fs::remove_dir_all(&non_digit).unwrap();
 
         let bad_readme = fixture(
             "releases/download/v2.0.33/AutoHotkey_2.0.33.zip",

@@ -109,21 +109,41 @@ fn is_word_char(c: char) -> bool {
     c.is_alphanumeric() || c == '_'
 }
 
+fn consume_semver(text: &str) -> Option<&str> {
+    let bytes = text.as_bytes();
+    let mut end = 0;
+    for part in 0..3 {
+        let start = end;
+        while end < bytes.len() && bytes[end].is_ascii_digit() {
+            end += 1;
+        }
+        if end == start {
+            return None;
+        }
+        if part < 2 {
+            if bytes.get(end) != Some(&b'.') {
+                return None;
+            }
+            end += 1;
+        }
+    }
+    Some(&text[..end])
+}
+
 /// Finds every whole-word `vMAJOR.MINOR.PATCH` tag in `text`.
 fn version_tags(text: &str) -> BTreeSet<String> {
     let mut tags = BTreeSet::new();
-    let bytes = text.as_bytes();
     for (at, _) in text.match_indices('v') {
         let prev_is_word = text[..at].chars().next_back().is_some_and(is_word_char);
         if prev_is_word {
             continue;
         }
-        let mut end = at + 1;
-        while end < bytes.len() && (bytes[end].is_ascii_digit() || bytes[end] == b'.') {
-            end += 1;
-        }
+        let Some(ver) = consume_semver(&text[at + 1..]) else {
+            continue;
+        };
+        let end = at + 1 + ver.len();
         let next_is_word = text[end..].chars().next().is_some_and(is_word_char);
-        if !next_is_word && is_semver(&text[at + 1..end]) {
+        if !next_is_word {
             tags.insert(text[at..end].to_owned());
         }
     }
@@ -358,8 +378,15 @@ mod tests {
             Vec::<&str>::new()
         );
         assert_eq!(
-            version_tags("rev1.2.3 v1.2.3a v1.2.3"),
-            BTreeSet::from(["v1.2.3".to_owned()])
+            version_tags(
+                "rev1.2.3 v1.2.3a v1.2 v1.2.3 v1.4.0. au-accounting-hotkeys-v1.3.0.zip v1.5.0.sigstore.json"
+            ),
+            BTreeSet::from([
+                "v1.2.3".to_owned(),
+                "v1.3.0".to_owned(),
+                "v1.4.0".to_owned(),
+                "v1.5.0".to_owned(),
+            ])
         );
     }
 

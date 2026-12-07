@@ -196,9 +196,7 @@ pub fn run(root: &Path, quiet: bool) -> Result<Option<String>, String> {
     if quiet {
         Ok(None)
     } else {
-        Ok(Some(
-            "Production boundaries and positive controls verified".into(),
-        ))
+        Ok(Some("Production boundaries verified".into()))
     }
 }
 
@@ -269,6 +267,20 @@ mod tests {
                 "Boundary positive control failed: picker.ahk: {call}"
             );
         }
+        for api in WIN32_INPUT_APIS {
+            let call = format!(r#"DllCall("user32\{api}")"#);
+            assert!(
+                !find_violations("picker.ahk", &call).is_empty(),
+                "Boundary positive control failed: picker.ahk: {call}"
+            );
+        }
+        for write_fn in SNIPPET_WRITE_FUNCTIONS {
+            let call = format!("{write_fn}(data)");
+            assert!(
+                !find_violations("snippets.ahk", &call).is_empty(),
+                "Boundary positive control failed: snippets.ahk: {call}"
+            );
+        }
     }
 
     #[test]
@@ -316,9 +328,7 @@ mod tests {
         ]);
         assert_eq!(
             run(&good, false),
-            Ok(Some(
-                "Production boundaries and positive controls verified".into()
-            ))
+            Ok(Some("Production boundaries verified".into()))
         );
         assert_eq!(run(&good, true), Ok(None));
         fs::remove_dir_all(&good).unwrap();
@@ -329,9 +339,7 @@ mod tests {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
         assert_eq!(
             run(&root, false),
-            Ok(Some(
-                "Production boundaries and positive controls verified".into()
-            ))
+            Ok(Some("Production boundaries verified".into()))
         );
     }
 }

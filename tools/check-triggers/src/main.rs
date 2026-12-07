@@ -22,15 +22,21 @@ pub(crate) fn read_utf8(path: &Path) -> Result<String, String> {
     Ok(text.trim_start_matches('\u{feff}').to_owned())
 }
 
+fn parse_single_root(args: &[OsString]) -> Result<PathBuf, String> {
+    match args {
+        [] => Ok(PathBuf::from(".")),
+        [root] => Ok(PathBuf::from(root)),
+        [_, extra, ..] => Err(format!("unexpected argument: {}", extra.to_string_lossy())),
+    }
+}
+
 fn dispatch(args: &[OsString]) -> Result<Option<String>, String> {
     let Some(first) = args.first() else {
         return triggers::run(Path::new(".")).map(Some);
     };
     match first.to_str() {
         Some("triggers") => {
-            let root = args
-                .get(1)
-                .map_or_else(|| PathBuf::from("."), PathBuf::from);
+            let root = parse_single_root(&args[1..])?;
             triggers::run(&root).map(Some)
         }
         Some("boundaries") => {
@@ -38,9 +44,7 @@ fn dispatch(args: &[OsString]) -> Result<Option<String>, String> {
             boundaries::run(&root, quiet)
         }
         Some("readme") => {
-            let root = args
-                .get(1)
-                .map_or_else(|| PathBuf::from("."), PathBuf::from);
+            let root = parse_single_root(&args[1..])?;
             readme::run(&root).map(Some)
         }
         Some("runtime-pin") => {
@@ -48,7 +52,10 @@ fn dispatch(args: &[OsString]) -> Result<Option<String>, String> {
             let list: Vec<&str> = versions.split(',').collect();
             runtime_pin::run(&root, &list).map(Some)
         }
-        _ => triggers::run(Path::new(first)).map(Some),
+        _ => {
+            let root = parse_single_root(args)?;
+            triggers::run(&root).map(Some)
+        }
     }
 }
 

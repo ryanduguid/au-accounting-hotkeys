@@ -54,7 +54,7 @@ fn boundaries_subcommand_works_verbose_and_quiet() {
     assert!(verbose.status.success());
     assert_eq!(
         String::from_utf8(verbose.stdout).unwrap(),
-        "Production boundaries and positive controls verified\n"
+        "Production boundaries verified\n"
     );
 
     let quiet = check_triggers(&["boundaries", "--quiet", "../.."]);
@@ -79,6 +79,21 @@ fn readme_subcommand_works() {
             .unwrap()
             .starts_with("README and release metadata checked for v")
     );
+
+    for args in [
+        &["readme", "../..", "extra"][..],
+        &["triggers", "../..", "extra"][..],
+        &["../..", "extra"][..],
+    ] {
+        let extra = check_triggers(args);
+        assert_eq!(extra.status.code(), Some(1), "{args:?}");
+        assert!(
+            String::from_utf8(extra.stderr)
+                .unwrap()
+                .contains("unexpected argument: extra"),
+            "{args:?}"
+        );
+    }
 }
 
 #[test]
