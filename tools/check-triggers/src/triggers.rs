@@ -57,7 +57,7 @@ fn calls_hotstring(line: &str) -> bool {
         !code[..at]
             .chars()
             .next_back()
-            .is_some_and(|c| c.is_alphanumeric() || c == '_')
+            .is_some_and(crate::is_word_char)
             && lower[at + word.len()..].trim_start().starts_with('(')
     })
 }
@@ -149,24 +149,9 @@ fn collisions(source: &str) -> Result<Vec<String>, &'static str> {
 fn ahk_files(root: &Path) -> Vec<PathBuf> {
     let mut files = Vec::new();
     for folder in FOLDERS {
-        let Ok(entries) = fs::read_dir(root.join(folder)) else {
-            continue;
-        };
-        let mut found: Vec<PathBuf> = entries
-            .filter_map(Result::ok)
-            .map(|entry| entry.path())
-            .filter(|path| {
-                path.is_file()
-                    && path
-                        .extension()
-                        .is_some_and(|extension| extension.eq_ignore_ascii_case("ahk"))
-            })
-            .collect();
-        found.sort_by_key(|path| {
-            path.file_name()
-                .map(|name| name.to_string_lossy().to_uppercase())
-        });
-        files.extend(found);
+        if let Ok(found) = crate::ahk_files_in(&root.join(folder)) {
+            files.extend(found);
+        }
     }
     files
 }
@@ -244,16 +229,10 @@ pub fn run(root: &Path) -> Result<String, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::sync::atomic::{AtomicUsize, Ordering};
 
     /// A fresh folder holding `snippets/<name>` for each file given.
     fn tree(files: &[(&str, &str)]) -> PathBuf {
-        static NEXT: AtomicUsize = AtomicUsize::new(0);
-        let root = std::env::temp_dir().join(format!(
-            "check-triggers-{}-{}",
-            std::process::id(),
-            NEXT.fetch_add(1, Ordering::Relaxed)
-        ));
+        let root = crate::temp_root("check-triggers");
         fs::create_dir_all(root.join("snippets")).unwrap();
         for (name, text) in files {
             fs::write(root.join("snippets").join(name), format!("{text}\n")).unwrap();

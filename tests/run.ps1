@@ -10,7 +10,7 @@ $ErrorActionPreference = 'Stop'
 # Repository checks are Rust; the crate's rust-toolchain.toml applies from its folder.
 Push-Location (Join-Path $PSScriptRoot '../tools/check-triggers')
 try {
-    & cargo run --locked --release --quiet -- boundaries --quiet ../..
+    & cargo run --locked --release --quiet -- boundaries ../..
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
     & cargo run --locked --release --quiet -- readme ../..
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

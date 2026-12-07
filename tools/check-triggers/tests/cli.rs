@@ -49,17 +49,13 @@ fn an_empty_folder_fails() {
 }
 
 #[test]
-fn boundaries_subcommand_works_verbose_and_quiet() {
+fn boundaries_subcommand_works() {
     let verbose = check_triggers(&["boundaries", "../.."]);
     assert!(verbose.status.success());
     assert_eq!(
         String::from_utf8(verbose.stdout).unwrap(),
         "Production boundaries verified\n"
     );
-
-    let quiet = check_triggers(&["boundaries", "--quiet", "../.."]);
-    assert!(quiet.status.success());
-    assert_eq!(String::from_utf8(quiet.stdout).unwrap(), "");
 
     let extra = check_triggers(&["boundaries", "../..", "extra"]);
     assert_eq!(extra.status.code(), Some(1));

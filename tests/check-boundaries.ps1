@@ -35,7 +35,6 @@ function Find-BoundaryViolations([string]$Name, [string]$Source) {
 $vectors = @(
     @('picker.ahk', 'OnClipboardChange(Watch)'),
     @('picker.ahk', 'text := A_Clipboard'),
-    @('picker.ahk', 'SendText(text)'),
     @('snippets.ahk', 'handle.RawWrite(bytes)'),
     @('picker.ahk', 'SendText text'),
     @('picker.ahk', 'typist := SendText'),

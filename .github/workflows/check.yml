@@ -39,14 +39,10 @@ jobs:
           $actual = (Get-FileHash '.tools/AutoHotkey.zip' -Algorithm SHA256).Hash.ToLowerInvariant()
           if ($actual -cne $expected) { throw 'AutoHotkey archive checksum mismatch.' }
           Expand-Archive -LiteralPath '.tools/AutoHotkey.zip' -DestinationPath '.tools/AutoHotkey'
-      - name: Build the trigger check with its pinned toolchain
+      - name: Install pinned Rust toolchain
         shell: pwsh
         working-directory: tools/check-triggers
-        run: |
-          rustup toolchain install
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          cargo build --locked --release
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        run: rustup toolchain install
       - name: Check helpers, settings, snippets and picker boundaries
         shell: pwsh
         run: |
@@ -81,8 +77,6 @@ jobs:
     name: check-llms
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    permissions:
-      contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
