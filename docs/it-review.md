@@ -55,7 +55,7 @@ On 22 November 2026 this prints 19 lines: one `FileCopy` and one `Run` (Notepad)
 & .\tests\check-boundaries.ps1
 ```
 
-The Check workflow runs it, with the AutoHotkey test suite, on every pull request and push to `main`. See [security checks and release verification](security.md) for the workflows and for verifying a release download.
+The Check workflow runs the same boundary rules through `tools/check-triggers`, with the AutoHotkey test suite, on every pull request and push to `main`. See [security checks and release verification](security.md) for the workflows and for verifying a release download.
 
 ## Not covered here
 
