@@ -10,8 +10,7 @@
 //! - No file-writing functions in `snippets.ahk`.
 
 use crate::read_utf8;
-use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 /// AutoHotkey v2 functions that type, paste, click or send window messages.
 const INPUT_FUNCTIONS: [&str; 17] = [
@@ -57,20 +56,16 @@ const SNIPPET_WRITE_FUNCTIONS: [&str; 8] = [
     "rawwrite",
 ];
 
-fn is_word_char(c: char) -> bool {
-    c.is_alphanumeric() || c == '_'
-}
-
 /// Yields `(start, end, word)` for every maximal identifier token in `text`.
 fn identifiers(text: &str) -> impl Iterator<Item = (usize, usize, &str)> {
     let mut chars = text.char_indices().peekable();
     std::iter::from_fn(move || {
         while let Some(&(start, c)) = chars.peek() {
-            if is_word_char(c) {
+            if crate::is_word_char(c) {
                 chars.next();
                 let mut end = start + c.len_utf8();
                 while let Some(&(at, next)) = chars.peek() {
-                    if is_word_char(next) {
+                    if crate::is_word_char(next) {
                         chars.next();
                         end = at + next.len_utf8();
                     } else {
@@ -157,27 +152,9 @@ pub fn find_violations(name: &str, source: &str) -> Vec<&'static str> {
     violations
 }
 
-fn root_ahk_files(root: &Path) -> Result<Vec<PathBuf>, String> {
-    let entries = fs::read_dir(root).map_err(|error| format!("{}: {error}", root.display()))?;
-    let mut files: Vec<PathBuf> = entries
-        .filter_map(Result::ok)
-        .map(|entry| entry.path())
-        .filter(|path| {
-            path.is_file()
-                && path
-                    .extension()
-                    .is_some_and(|ext| ext.eq_ignore_ascii_case("ahk"))
-        })
-        .collect();
-    files.sort_by_key(|path| {
-        path.file_name()
-            .map(|name| name.to_string_lossy().to_uppercase())
-    });
-    Ok(files)
-}
-
-pub fn run(root: &Path, quiet: bool) -> Result<Option<String>, String> {
-    let files = root_ahk_files(root)?;
+pub fn run(root: &Path) -> Result<String, String> {
+    let files =
+        crate::ahk_files_in(root).map_err(|error| format!("{}: {error}", root.display()))?;
     let has_entry = files.iter().any(|path| {
         path.file_name()
             .is_some_and(|name| name.eq_ignore_ascii_case("accounting-hotkeys.ahk"))
@@ -193,25 +170,17 @@ pub fn run(root: &Path, quiet: bool) -> Result<Option<String>, String> {
             return Err(format!("{name}: {}", violations.join("; ")));
         }
     }
-    if quiet {
-        Ok(None)
-    } else {
-        Ok(Some("Production boundaries verified".into()))
-    }
+    Ok("Production boundaries verified".into())
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::fs;
+    use std::path::PathBuf;
 
     fn temp_root(files: &[(&str, &str)]) -> PathBuf {
-        static NEXT: AtomicUsize = AtomicUsize::new(0);
-        let root = std::env::temp_dir().join(format!(
-            "check-boundaries-{}-{}",
-            std::process::id(),
-            NEXT.fetch_add(1, Ordering::Relaxed)
-        ));
+        let root = crate::temp_root("check-boundaries");
         fs::create_dir_all(&root).unwrap();
         for (name, text) in files {
             fs::write(root.join(name), text).unwrap();
@@ -302,13 +271,10 @@ mod tests {
     #[test]
     fn run_checks_directory_and_reports_failures() {
         let missing = std::env::temp_dir().join("check-boundaries-nonexistent-dir");
-        assert!(run(&missing, false).is_err());
+        assert!(run(&missing).is_err());
 
         let empty = temp_root(&[("picker.ahk", "; clean")]);
-        assert_eq!(
-            run(&empty, false),
-            Err("Production sources not found.".into())
-        );
+        assert_eq!(run(&empty), Err("Production sources not found.".into()));
         fs::remove_dir_all(&empty).unwrap();
 
         let bad = temp_root(&[
@@ -316,7 +282,7 @@ mod tests {
             ("picker.ahk", "text := A_Clipboard"),
         ]);
         assert_eq!(
-            run(&bad, false),
+            run(&bad),
             Err("picker.ahk: Clipboard access outside adapter".into())
         );
         fs::remove_dir_all(&bad).unwrap();
@@ -326,20 +292,13 @@ mod tests {
             ("clipboard.ahk", "A_Clipboard := text\n"),
             ("notes.txt", "ComObject()"),
         ]);
-        assert_eq!(
-            run(&good, false),
-            Ok(Some("Production boundaries verified".into()))
-        );
-        assert_eq!(run(&good, true), Ok(None));
+        assert_eq!(run(&good), Ok("Production boundaries verified".into()));
         fs::remove_dir_all(&good).unwrap();
     }
 
     #[test]
     fn shipped_sources_pass() {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-        assert_eq!(
-            run(&root, false),
-            Ok(Some("Production boundaries verified".into()))
-        );
+        assert_eq!(run(&root), Ok("Production boundaries verified".into()));
     }
 }

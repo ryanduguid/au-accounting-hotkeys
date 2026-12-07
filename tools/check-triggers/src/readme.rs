@@ -5,7 +5,7 @@
 //! the release version, tagged release URL and verification commands, and that
 //! shipped hotstrings do not state the retired quarterly super due date.
 
-use crate::read_utf8;
+use crate::{consume_semver, is_word_char, read_utf8};
 use std::collections::BTreeSet;
 use std::path::Path;
 
@@ -17,14 +17,7 @@ const SUPER_FILES: [&str; 2] = [
 ];
 
 fn is_semver(value: &str) -> bool {
-    let mut parts = value.split('.');
-    let Some(a) = parts.next() else { return false };
-    let Some(b) = parts.next() else { return false };
-    let Some(c) = parts.next() else { return false };
-    parts.next().is_none()
-        && [a, b, c]
-            .into_iter()
-            .all(|part| !part.is_empty() && part.bytes().all(|byte| byte.is_ascii_digit()))
+    consume_semver(value).is_some_and(|(_, rest)| rest.is_empty())
 }
 
 fn unquote(value: &str) -> &str {
@@ -105,31 +98,6 @@ fn release_links(text: &str) -> BTreeSet<String> {
     links
 }
 
-fn is_word_char(c: char) -> bool {
-    c.is_alphanumeric() || c == '_'
-}
-
-fn consume_semver(text: &str) -> Option<&str> {
-    let bytes = text.as_bytes();
-    let mut end = 0;
-    for part in 0..3 {
-        let start = end;
-        while end < bytes.len() && bytes[end].is_ascii_digit() {
-            end += 1;
-        }
-        if end == start {
-            return None;
-        }
-        if part < 2 {
-            if bytes.get(end) != Some(&b'.') {
-                return None;
-            }
-            end += 1;
-        }
-    }
-    Some(&text[..end])
-}
-
 /// Finds every whole-word `vMAJOR.MINOR.PATCH` tag in `text`.
 fn version_tags(text: &str) -> BTreeSet<String> {
     let mut tags = BTreeSet::new();
@@ -139,7 +107,7 @@ fn version_tags(text: &str) -> BTreeSet<String> {
         if prev_is_word {
             continue;
         }
-        let Some(ver) = consume_semver(&text[at + 1..]) else {
+        let Some((ver, _)) = consume_semver(&text[at + 1..]) else {
             continue;
         };
         let end = at + 1 + ver.len();
@@ -304,15 +272,9 @@ mod tests {
     use super::*;
     use std::fs;
     use std::path::PathBuf;
-    use std::sync::atomic::{AtomicUsize, Ordering};
 
     fn fixture() -> PathBuf {
-        static NEXT: AtomicUsize = AtomicUsize::new(0);
-        let root = std::env::temp_dir().join(format!(
-            "check-readme-{}-{}",
-            std::process::id(),
-            NEXT.fetch_add(1, Ordering::Relaxed)
-        ));
+        let root = crate::temp_root("check-readme");
         fs::create_dir_all(root.join("docs")).unwrap();
         fs::create_dir_all(root.join(".github/workflows")).unwrap();
         fs::create_dir_all(root.join("examples")).unwrap();

@@ -5,7 +5,7 @@
 //! `.github/workflows/check.yml` pins, or when `README.md` names another
 //! version.
 
-use crate::read_utf8;
+use crate::{consume_semver, read_utf8};
 use std::fmt;
 use std::path::Path;
 
@@ -40,35 +40,14 @@ fn parse_digits(part: &str) -> Option<u64> {
     part.parse().ok()
 }
 
-fn consume_version(text: &str) -> Option<(&str, &str)> {
-    let bytes = text.as_bytes();
-    let mut end = 0;
-    for part in 0..3 {
-        let start = end;
-        while end < bytes.len() && bytes[end].is_ascii_digit() {
-            end += 1;
-        }
-        if end == start {
-            return None;
-        }
-        if part < 2 {
-            if bytes.get(end) != Some(&b'.') {
-                return None;
-            }
-            end += 1;
-        }
-    }
-    Some((&text[..end], &text[end..]))
-}
-
 fn extract_pins(check_yml: &str) -> Vec<(String, String)> {
     let mut found = Vec::new();
     let mut cursor = 0;
     while let Some(rel) = check_yml[cursor..].find(DOWNLOAD_PREFIX) {
         let tag_start = cursor + rel + DOWNLOAD_PREFIX.len();
-        if let Some((tag_ver, after_tag)) = consume_version(&check_yml[tag_start..])
+        if let Some((tag_ver, after_tag)) = consume_semver(&check_yml[tag_start..])
             && let Some(after_prefix) = after_tag.strip_prefix(FILE_PREFIX)
-            && let Some((file_ver, after_file)) = consume_version(after_prefix)
+            && let Some((file_ver, after_file)) = consume_semver(after_prefix)
             && after_file.starts_with(FILE_SUFFIX)
         {
             found.push((tag_ver.to_owned(), file_ver.to_owned()));
@@ -128,15 +107,9 @@ mod tests {
     use super::*;
     use std::fs;
     use std::path::PathBuf;
-    use std::sync::atomic::{AtomicUsize, Ordering};
 
     fn fixture(check_yml: &str, readme: &str) -> PathBuf {
-        static NEXT: AtomicUsize = AtomicUsize::new(0);
-        let root = std::env::temp_dir().join(format!(
-            "check-runtime-pin-{}-{}",
-            std::process::id(),
-            NEXT.fetch_add(1, Ordering::Relaxed)
-        ));
+        let root = crate::temp_root("check-runtime-pin");
         fs::create_dir_all(root.join(".github/workflows")).unwrap();
         fs::write(root.join(".github/workflows/check.yml"), check_yml).unwrap();
         fs::write(root.join("README.md"), readme).unwrap();
