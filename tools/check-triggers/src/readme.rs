@@ -133,6 +133,7 @@ fn consume_semver(text: &str) -> Option<&str> {
 /// Finds every whole-word `vMAJOR.MINOR.PATCH` tag in `text`.
 fn version_tags(text: &str) -> BTreeSet<String> {
     let mut tags = BTreeSet::new();
+    let bytes = text.as_bytes();
     for (at, _) in text.match_indices('v') {
         let prev_is_word = text[..at].chars().next_back().is_some_and(is_word_char);
         if prev_is_word {
@@ -143,7 +144,9 @@ fn version_tags(text: &str) -> BTreeSet<String> {
         };
         let end = at + 1 + ver.len();
         let next_is_word = text[end..].chars().next().is_some_and(is_word_char);
-        if !next_is_word {
+        let has_extra_numeric_part =
+            bytes.get(end) == Some(&b'.') && bytes.get(end + 1).is_some_and(u8::is_ascii_digit);
+        if !next_is_word && !has_extra_numeric_part {
             tags.insert(text[at..end].to_owned());
         }
     }
@@ -379,7 +382,7 @@ mod tests {
         );
         assert_eq!(
             version_tags(
-                "rev1.2.3 v1.2.3a v1.2 v1.2.3 v1.4.0. au-accounting-hotkeys-v1.3.0.zip v1.5.0.sigstore.json"
+                "rev1.2.3 v1.2.3a v1.2 v1.4.0.1 v1.2.3 v1.4.0. au-accounting-hotkeys-v1.3.0.zip v1.5.0.sigstore.json"
             ),
             BTreeSet::from([
                 "v1.2.3".to_owned(),
