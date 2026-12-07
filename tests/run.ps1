@@ -7,12 +7,14 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-& (Join-Path $PSScriptRoot 'check-boundaries.ps1') -Quiet
-& (Join-Path $PSScriptRoot 'check-readme.ps1')
-# The trigger check is Rust; the crate's rust-toolchain.toml applies from its folder.
+# Repository checks are Rust; the crate's rust-toolchain.toml applies from its folder.
 Push-Location (Join-Path $PSScriptRoot '../tools/check-triggers')
 try {
-    & cargo run --locked --release --quiet -- ../..
+    & cargo run --locked --release --quiet -- boundaries --quiet ../..
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    & cargo run --locked --release --quiet -- readme ../..
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    & cargo run --locked --release --quiet -- triggers ../..
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 } finally { Pop-Location }
 $runDirectory = Join-Path ([IO.Path]::GetTempPath()) ('au-accounting-hotkeys-' + [guid]::NewGuid())

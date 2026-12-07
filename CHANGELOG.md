@@ -7,6 +7,7 @@ All notable changes to this repository are recorded here. The format follows [Ke
 ### Changed
 
 - The hotstring trigger check is now a Rust program, `tools/check-triggers`, in place of `tests/check-triggers.ps1`. It applies the same rules and gives the same findings on the shipped scripts, and now rejects a file that is not valid UTF-8, as the picker does; its positive and negative controls are unit tests with full line coverage, uploaded to Codecov under the `check-triggers` flag. `tests/run.ps1` builds and runs it, so the local checks now need rustup.
+- Source boundary (`boundaries`), README/release-metadata (`readme`) and AutoHotkey runtime pin (`runtime-pin`) checks are now subcommands of `tools/check-triggers`, replacing `tests/check-readme.ps1` and `tests/check-runtime-pin.ps1` in CI and `tests/run.ps1` whilst keeping `tests/check-boundaries.ps1` for PowerShell-only IT review.
 
 ## [1.4.0] - 2026-12-03
 
