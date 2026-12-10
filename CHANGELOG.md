@@ -4,10 +4,18 @@ All notable changes to this repository are recorded here. The format follows [Ke
 
 ## [Unreleased]
 
+## [1.4.1] - 2026-12-10
+
 ### Changed
 
-- The hotstring trigger check is now a Rust program, `tools/check-triggers`, in place of `tests/check-triggers.ps1`. It applies the same rules and gives the same findings on the shipped scripts, and now rejects a file that is not valid UTF-8, as the picker does; its positive and negative controls are unit tests with full line coverage, uploaded to Codecov under the `check-triggers` flag. `tests/run.ps1` builds and runs it, so the local checks now need rustup.
-- Source boundary (`boundaries`), README/release-metadata (`readme`) and AutoHotkey runtime pin (`runtime-pin`) checks are now subcommands of `tools/check-triggers`, replacing `tests/check-readme.ps1` and `tests/check-runtime-pin.ps1` in CI and `tests/run.ps1` whilst keeping `tests/check-boundaries.ps1` for PowerShell-only IT review.
+- The hotstring trigger check is now a Rust program, `tools/check-triggers`, in place of `tests/check-triggers.ps1`. It applies the same rules and gives the same findings on the shipped scripts, and now rejects a file that is not valid UTF-8, as the picker does; its positive and negative controls are unit tests with full line coverage, uploaded to Codecov under the `check-triggers` flag. `tests/run.ps1` builds and runs it, so the local checks now need rustup. (#113)
+- Source boundary (`boundaries`), README/release-metadata (`readme`) and AutoHotkey runtime pin (`runtime-pin`) checks are now subcommands of `tools/check-triggers`, replacing `tests/check-readme.ps1` and `tests/check-runtime-pin.ps1` in CI and `tests/run.ps1` whilst keeping `tests/check-boundaries.ps1` for PowerShell-only IT review. (#116)
+- The README's Start steps link the tagged release declared in `CITATION.cff` instead of `releases/latest`, and `tools/check-triggers readme` checks that link alongside the ZIP and `SHA256SUMS` names. (#114)
+- `accounting-hotkeys.ahk` derives its default empty Excel entries under `[Hotkeys]` from `ExcelCommands()`, and `tools/check-triggers` deduplicates shared helpers and drops the unused `boundaries --quiet` flag. `docs/it-review.md` removes its dated `Select-String` line count, whilst `check.yml` and `security.yml` remove redundant steps and permissions. (#117)
+- The Windows coverage workflow fails if the measured native test run leaves any AutoHotkey statement unexecuted or produces an empty report. (#112)
+- `check.yml` checks `llms.txt` with pinned `release-policy` v0.9.0. (#115)
+- The README banners under `.github/assets` use platinum (`#E5E4E2`) instead of Ivory (`#FFFFF0`), and the desktop banners centre the wordmark's letters between the frame and the rule. (#110, #111)
+- Pinned workflow actions updated to `github/codeql-action` v4.39.5 and `ryanduguid/release-policy` v0.7.0 (`attribution-policy.yml` and `secrets-scan`). (#118, #119)
 
 ## [1.4.0] - 2026-12-03
 
