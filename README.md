@@ -18,6 +18,9 @@
 
 </div>
 
+> [!NOTE]
+> This repository is archived as read-only source under [Apache-2.0](LICENSE). v1.4.1 is the last release and no further releases are planned.
+
 Type Australian workpaper dates and use a searchable library of period labels, draft snippets and text transformations on Windows with AutoHotkey v2.
 
 ## Start
@@ -34,7 +37,7 @@ Type Australian workpaper dates and use a searchable library of period labels, d
 3. Double-click `accounting-hotkeys.ahk` in the extracted `au-accounting-hotkeys` folder.
 4. Open a blank text document and press **Insert**. It types `30/06/2026`.
 
-The release is the checked route. [Verify a download](docs/security.md#verify-a-download) also checks its signed provenance. To use a feature on `main` before the next release, download `main` instead with **Code**, then **Download ZIP**; that download has no published checksum. [CHANGELOG.md](CHANGELOG.md) lists what is unreleased.
+The release is the checked route. [Verify a download](docs/security.md#verify-a-download) also checks its signed provenance. [CHANGELOG.md](CHANGELOG.md) lists what each release changed.
 
 The first run copies `config.example.ini` to `config.ini`. The default shortcuts work in all applications whilst the script runs, and Insert replaces the key's usual action. Check the selected year and quarter before using them in a workpaper.
 
