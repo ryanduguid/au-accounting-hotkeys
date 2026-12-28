@@ -24,7 +24,7 @@ The comparison covers the inspected READMEs and licence metadata. It is not an a
 | [ASIC Datastream Messages Specification, version 2.80](https://download.asic.gov.au/media/ftefncyp/messspec.pdf) | Appendix B, printed page 144, gives the ACN check-digit algorithm and worked examples | Offline ACN checksum reporting. The former ASIC digit-check web page now redirects to a general ACN page, so the specification supplies the algorithm evidence. |
 | [Microsoft: naming files, paths and namespaces](https://learn.microsoft.com/en-us/windows/win32/fileio/naming-a-file) | Reserved filename characters, device names and trailing spaces or full stops | Prepare a filename component as text. No file is renamed. |
 
-ABN and ACN checks establish formatting and checksum properties only. Use [ABN Lookup](https://abr.business.gov.au/) or [ASIC's registers](https://www.asic.gov.au/online-services/search-asics-registers) for registration information. A checksum cannot establish an entity's identity, active status or GST registration.
+ABN and ACN checks establish formatting and checksum properties only. Use [ABN Lookup](https://abr.business.gov.au/) or [ASIC's registers](https://www.asic.gov.au/online-services/search-asic-registers) for registration information. A checksum cannot establish an entity's identity, active status or GST registration.
 
 ## Existing accounting tools
 
